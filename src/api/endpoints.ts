@@ -12,6 +12,7 @@ import type {
   ExecuteResponse,
   LoginResponse,
   LogsResponse,
+  ModelCall,
   PluginsResponse,
   Project,
   Task,
@@ -207,6 +208,19 @@ export function putConfig(token: string, toml: string): Promise<void> {
 
 export function getPlugins(token: string): Promise<PluginsResponse> {
   return request<PluginsResponse>('/plugins', token);
+}
+
+// The calls to the model for one task, oldest first.
+export async function getCalls(
+  token: string,
+  id: string,
+): Promise<ModelCall[]> {
+  return (
+    await request<{ calls: ModelCall[] }>(
+      `/tasks/${encodeURIComponent(id)}/calls`,
+      token,
+    )
+  ).calls;
 }
 
 export function getLogs(token: string): Promise<LogsResponse> {

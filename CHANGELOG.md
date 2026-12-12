@@ -20,6 +20,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A card shows what the model replied to each call, for Operators. The last reply is open if the card is
+  blocked.
 - A Projects page for Admins: turn projects on, and add, edit and remove them.
 - Project files: choose a project and the files a card may change, look over the diff, and merge it, send
   it back or discard it. Cards show which card they wait for when both need the same files.

@@ -189,7 +189,7 @@ export function Board() {
               <input
                 type="text"
                 aria-label="Files it may change"
-                placeholder="may change: src/a.rs, docs/"
+                placeholder="may change: src/a.rs, docs/ (. for all)"
                 value={newFiles}
                 onChange={(e) => setNewFiles(e.target.value)}
               />

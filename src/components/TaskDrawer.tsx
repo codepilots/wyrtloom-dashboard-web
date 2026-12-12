@@ -5,6 +5,7 @@ import { ApiError } from '../api/client';
 import { AnswerForm } from './AnswerForm';
 import { Banner } from './Banner';
 import { ChangesReview } from './ChangesReview';
+import { ModelReplies } from './ModelReplies';
 import { errorMessage } from '../lib/errors';
 import {
   canCancel,
@@ -202,6 +203,15 @@ export function TaskDrawer({
               </li>
             ))}
           </ol>
+        )}
+
+        {canWrite && (
+          <ModelReplies
+            key={task.id}
+            taskId={task.id}
+            version={`${task.history.length}`}
+            openLast={task.state === 'Blocked' && !task.question?.changes}
+          />
         )}
 
         {task.question?.changes && (

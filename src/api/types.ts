@@ -174,6 +174,16 @@ export interface PluginsResponse {
   plugins: PluginManifest[];
 }
 
+// GET /api/tasks/:id/calls: one call to the model.
+export interface ModelCall {
+  model: string;
+  at: string;
+  usage: { input_tokens: number; output_tokens: number };
+  outcome: 'Completed' | { Failed: string } | { Partial: string };
+  // The model's own words. Absent if it gave no reply, or from before they were kept.
+  output?: string;
+}
+
 // GET /api/logs → { logs: unknown[] } (logger entry shape is backend-defined).
 export interface LogsResponse {
   logs: unknown[];
