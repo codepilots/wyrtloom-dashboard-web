@@ -5,6 +5,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- "Run task" now queues the task for the core's worker instead of waiting for the
+  answer. The task drawer follows the run and shows its prompt and result. Needs the
+  `wyrtloom-dashboard-api` release that runs under `wyrtloom serve`.
+
 ### Added
 
 - The Audit view shows the **audit anchor** status (`anchor_verified` from

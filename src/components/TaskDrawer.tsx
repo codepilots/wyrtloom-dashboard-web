@@ -3,9 +3,9 @@ import * as api from '../api/endpoints';
 import { useToken } from '../auth/session-context';
 import { Banner } from './Banner';
 import { errorMessage } from '../lib/errors';
+import { canRequestRun, runStatus } from '../lib/runStatus';
 import {
   TASK_STATES,
-  type ExecuteResponse,
   type Task,
   type TaskState,
 } from '../api/types';
@@ -23,19 +23,6 @@ function blockedByText(b: Task['block_reason']): string {
   return `dependency: ${b.blocked_by.Dependency}`;
 }
 
-// Render an execute endpoint outcome as a short human line: show the result on
-// done, the reason on blocked, and a plain note on stopped.
-function formatExecute(r: ExecuteResponse): string {
-  switch (r.status) {
-    case 'done':
-      return `Done — ${r.result ?? 'no result'}`;
-    case 'blocked':
-      return `Blocked — ${r.reason ?? 'no reason given'}`;
-    case 'stopped':
-      return 'Stopped — task halted without completing';
-  }
-}
-
 export function TaskDrawer({
   task,
   canWrite,
@@ -48,9 +35,9 @@ export function TaskDrawer({
   const [to, setTo] = useState<TaskState>(task.state);
   const [reason, setReason] = useState('');
   const [blockReason, setBlockReason] = useState('');
-  // Execute: an optional prompt override plus the outcome to display.
+  // Optional prompt for a run; blank means the task's title.
   const [execPrompt, setExecPrompt] = useState('');
-  const [execResult, setExecResult] = useState('');
+  const status = runStatus(task);
 
   async function run(action: () => Promise<unknown>) {
     setError('');
@@ -110,7 +97,24 @@ export function TaskDrawer({
               </dd>
             </>
           )}
+          {task.prompt && (
+            <>
+              <dt>Prompt</dt>
+              <dd className="run-text">{task.prompt}</dd>
+            </>
+          )}
+          {task.result !== null && (
+            <>
+              <dt>Result</dt>
+              <dd className="run-text">{task.result || '(empty)'}</dd>
+            </>
+          )}
         </dl>
+        {status && (
+          <p className="muted" role="status">
+            {status}
+          </p>
+        )}
 
         <h3>History</h3>
         {task.history.length === 0 ? (
@@ -136,7 +140,7 @@ export function TaskDrawer({
           <div className="actions">
             <Banner kind="error" text={error} />
 
-            <fieldset disabled={busy}>
+            <fieldset disabled={busy || !canRequestRun(task)}>
               <legend>Execute</legend>
               <input
                 type="text"
@@ -147,20 +151,17 @@ export function TaskDrawer({
               <button
                 type="button"
                 onClick={() =>
-                  void run(async () => {
-                    setExecResult('');
-                    const r = await api.executeTask(
+                  void run(() =>
+                    api.executeTask(
                       token,
                       task.id,
                       execPrompt.trim() || undefined,
-                    );
-                    setExecResult(formatExecute(r));
-                  })
+                    ),
+                  )
                 }
               >
                 Run task
               </button>
-              {execResult && <p className="muted">{execResult}</p>}
             </fieldset>
 
             <fieldset disabled={busy}>

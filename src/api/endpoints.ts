@@ -93,9 +93,8 @@ export function blockTask(
   );
 }
 
-// Run an existing task through the configured LLM provider. The server
-// claims the task, runs the shared pipeline, and transitions it Done/Blocked.
-// An omitted prompt defaults to the task's title server-side.
+// Ask the core to run a task. Returns once the request is recorded; it does not
+// wait for the run. An omitted prompt defaults to the task's title.
 export function executeTask(
   token: string,
   id: string,

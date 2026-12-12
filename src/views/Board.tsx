@@ -5,7 +5,11 @@ import { canWriteTasks } from '../auth/token';
 import { Banner } from '../components/Banner';
 import { TaskDrawer } from '../components/TaskDrawer';
 import { errorMessage } from '../lib/errors';
+import { isRunPending } from '../lib/runStatus';
 import { TASK_STATES, type BoardResponse, type Task } from '../api/types';
+
+// How often to look again while the open task is queued or running.
+const RUN_POLL_MS = 2000;
 
 export function Board() {
   const token = useToken();
@@ -87,14 +91,23 @@ export function Board() {
       if (focusId) {
         try {
           const fresh = await api.getTask(token, focusId);
-          setSelected(fresh);
+          // The drawer may have been closed, or moved to another task, meanwhile.
+          setSelected((cur) => (cur?.id === focusId ? fresh : cur));
         } catch {
-          setSelected(null);
+          setSelected((cur) => (cur?.id === focusId ? null : cur));
         }
       }
     },
     [load, token],
   );
+
+  // Follow the open task until its run ends. Each refresh replaces `selected`,
+  // which schedules the next one, so requests never overlap.
+  useEffect(() => {
+    if (!selected || !isRunPending(selected)) return;
+    const timer = setTimeout(() => void refresh(selected.id), RUN_POLL_MS);
+    return () => clearTimeout(timer);
+  }, [selected, refresh]);
 
   async function openTask(id: string) {
     try {

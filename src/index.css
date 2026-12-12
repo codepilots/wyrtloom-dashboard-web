@@ -394,3 +394,9 @@ a {
   border-color: var(--danger);
   background: rgba(229, 83, 75, 0.1);
 }
+
+/* Prompts and results may be long and multi-line. */
+.run-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

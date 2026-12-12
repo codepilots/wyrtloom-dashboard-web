@@ -42,6 +42,12 @@ export interface Task {
   block_reason: BlockReason | null;
   history: StateChange[];
   created_at: string;
+  // What the agent was last asked; null when it was given the title.
+  prompt: string | null;
+  // The agent's answer, once a run has completed.
+  result: string | null;
+  // Whether a requested run is waiting for the core's worker.
+  run_requested: boolean;
 }
 
 // GET /api/board → { columns: { "<State>": Task[] } }
@@ -108,11 +114,9 @@ export interface AuditResponse {
   entries: unknown[];
 }
 
-// POST /api/tasks/:id/execute → the agent pipeline outcome for an existing task.
-// `status` is done/blocked/stopped; the matching payload field follows.
+// POST /api/tasks/:id/execute → 202. The core runs the task later; follow the
+// task itself for progress, the result or the reason it was blocked.
 export interface ExecuteResponse {
   task_id: string;
-  status: 'done' | 'blocked' | 'stopped';
-  result?: string | null;
-  reason?: string | null;
+  status: 'queued';
 }
