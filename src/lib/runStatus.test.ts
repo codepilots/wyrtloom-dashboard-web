@@ -36,8 +36,14 @@ describe('run status', () => {
     expect(fields.map(canCancel)).toEqual([true, true]);
     expect(fields.map(canRequestRun)).toEqual([true, false]);
     expect(runStatus(fields[0])).toContain('2 of its cards');
-    expect(canCancel({ ...idle, state: 'Running' })).toBe(false);
     expect(canCancel({ ...idle, state: 'Blocked' })).toBe(false);
+  });
+
+  it('lets a running card be stopped once', () => {
+    const running = { ...idle, state: 'Running' } as const;
+    expect(canCancel(running)).toBe(true);
+    expect(canCancel({ ...running, stopping: true })).toBe(false);
+    expect(runStatus({ ...running, stopping: true })).toContain('Stopping');
   });
 
   it('knows whether dependencies are still open', () => {

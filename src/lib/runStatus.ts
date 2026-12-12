@@ -10,6 +10,7 @@ type RunFields = Pick<
   | 'waiting_for'
   | 'run_when_ready'
   | 'waiting_for_files'
+  | 'stopping'
 >;
 
 const RUNNABLE: readonly TaskState[] = ['Backlog', 'Todo', 'Ready', 'Blocked'];
@@ -31,9 +32,11 @@ export function canRequestRun(task: RunFields): boolean {
   );
 }
 
-// Mirrors the server's rule, as above. A running task cannot be interrupted.
+// Mirrors the server's rule, as above. A running task stops after its current
+// model call, so it is enough to ask once.
 export function canCancel(task: RunFields): boolean {
   return (
+    (task.state === 'Running' && !task.stopping) ||
     task.waiting_for.length > 0 ||
     task.run_when_ready ||
     (task.run_requested && task.state === 'Ready')
@@ -41,7 +44,8 @@ export function canCancel(task: RunFields): boolean {
 }
 
 export function runStatus(task: RunFields): string {
-  if (task.state === 'Running') return 'Running…';
+  if (task.state === 'Running')
+    return task.stopping ? 'Stopping after the current model call…' : 'Running…';
   if (task.waiting_for_files)
     return 'Queued, waiting for another card that uses the same files…';
   if (task.run_requested) return 'Queued, waiting for the worker…';

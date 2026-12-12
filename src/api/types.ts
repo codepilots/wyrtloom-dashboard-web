@@ -62,6 +62,8 @@ export interface Task {
   holds_files?: boolean;
   // The card a queued run waits for, because they need the same files.
   waiting_for_files?: string | null;
+  // Whether someone has asked to stop it while it runs.
+  stopping?: boolean;
 }
 
 // GET /api/workspace: the projects, for Admins.
@@ -182,6 +184,8 @@ export interface ModelCall {
   outcome: 'Completed' | { Failed: string } | { Partial: string };
   // The model's own words. Absent if it gave no reply, or from before they were kept.
   output?: string;
+  // The tools it asked for, if any, and why one did nothing.
+  tools?: { tool: string; target: string; error?: string }[];
 }
 
 // GET /api/logs → { logs: unknown[] } (logger entry shape is backend-defined).

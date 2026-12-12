@@ -210,6 +210,7 @@ export function TaskDrawer({
             key={task.id}
             taskId={task.id}
             version={`${task.history.length}`}
+            running={task.state === 'Running'}
             openLast={task.state === 'Blocked' && !task.question?.changes}
           />
         )}
@@ -248,18 +249,26 @@ export function TaskDrawer({
 
             {canCancel(task) && (
               <fieldset disabled={busy}>
-                <legend>Cancel</legend>
+                <legend>{task.state === 'Running' ? 'Stop' : 'Cancel'}</legend>
                 {task.waiting_for.length > 0 && (
                   <p className="muted">
                     This also cancels the cards below it that have not started.
                     One that is running finishes first.
                   </p>
                 )}
+                {task.state === 'Running' && (
+                  <p className="muted">
+                    It stops after the current model call. Changes made so far
+                    are kept, and you can let it go on later.
+                  </p>
+                )}
                 <button
                   type="button"
                   onClick={() => void run(() => api.cancelTask(token, task.id))}
                 >
-                  {task.waiting_for.length > 0 ? 'Stop this card' : 'Cancel run'}
+                  {task.waiting_for.length > 0 || task.state === 'Running'
+                    ? 'Stop this card'
+                    : 'Cancel run'}
                 </button>
               </fieldset>
             )}
