@@ -5,10 +5,12 @@ import { ApiError } from '../api/client';
 import { AnswerForm } from './AnswerForm';
 import { Banner } from './Banner';
 import { ChangesReview } from './ChangesReview';
+import { ContinueForm } from './ContinueForm';
 import { ModelReplies } from './ModelReplies';
 import { errorMessage } from '../lib/errors';
 import {
   canCancel,
+  canContinue,
   canRequestRun,
   hasOpenDependencies,
   runStatus,
@@ -247,6 +249,22 @@ export function TaskDrawer({
               />
             )}
 
+            {canContinue(task) && (
+              <fieldset disabled={busy}>
+                <legend>Continue</legend>
+                <p className="muted">
+                  The agent goes on from where it left off, with the same
+                  conversation{task.work ? ' and any changes it has made' : ''}.
+                </p>
+                <ContinueForm
+                  key={task.history.length}
+                  onContinue={(text) =>
+                    void run(() => api.continueTask(token, task.id, text))
+                  }
+                />
+              </fieldset>
+            )}
+
             {canCancel(task) && (
               <fieldset disabled={busy}>
                 <legend>{task.state === 'Running' ? 'Stop' : 'Cancel'}</legend>
@@ -275,6 +293,11 @@ export function TaskDrawer({
 
             <fieldset disabled={busy || !canRequestRun(task)}>
               <legend>Execute</legend>
+              {canContinue(task) && canRequestRun(task) && !task.question && (
+                <p className="muted">
+                  This starts over and forgets the conversation so far.
+                </p>
+              )}
               {task.question && (
                 <p className="muted">
                   {task.question.changes

@@ -43,6 +43,14 @@ export function canCancel(task: RunFields): boolean {
   );
 }
 
+// The server says whether it could go on. An open question has ways of its own to
+// do that, as long as it has tries left.
+export function canContinue(
+  task: Pick<Task, 'can_continue' | 'question'>,
+): boolean {
+  return !!task.can_continue && !task.question?.can_retry;
+}
+
 export function runStatus(task: RunFields): string {
   if (task.state === 'Running')
     return task.stopping ? 'Stopping after the current model call…' : 'Running…';

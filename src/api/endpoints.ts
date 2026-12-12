@@ -172,6 +172,18 @@ export function executeTask(
   );
 }
 
+// Let a task whose run has ended go on where it left off, with guidance if any.
+export function continueTask(
+  token: string,
+  id: string,
+  text?: string,
+): Promise<unknown> {
+  return request(`/tasks/${encodeURIComponent(id)}/continue`, token, {
+    method: 'POST',
+    json: { text: text || null },
+  });
+}
+
 // Take back a run that has not started, or stop a task that waits for its parts.
 export function cancelTask(token: string, id: string): Promise<unknown> {
   return request(`/tasks/${encodeURIComponent(id)}/cancel`, token, {

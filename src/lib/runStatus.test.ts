@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   canCancel,
+  canContinue,
   canRequestRun,
   hasOpenDependencies,
   isRunPending,
@@ -44,6 +45,16 @@ describe('run status', () => {
     expect(canCancel(running)).toBe(true);
     expect(canCancel({ ...running, stopping: true })).toBe(false);
     expect(runStatus({ ...running, stopping: true })).toContain('Stopping');
+  });
+
+  it('offers to continue unless an open question does so itself', () => {
+    const asks = (can_retry: boolean) => ({
+      can_continue: true,
+      question: { id: 'q', reason: '?', can_retry, asked_at: '' },
+    });
+    expect(canContinue({ can_continue: true, question: null })).toBe(true);
+    expect(canContinue({ question: null })).toBe(false);
+    expect([true, false].map((r) => canContinue(asks(r)))).toEqual([false, true]);
   });
 
   it('knows whether dependencies are still open', () => {

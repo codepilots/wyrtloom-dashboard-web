@@ -64,6 +64,8 @@ export interface Task {
   waiting_for_files?: string | null;
   // Whether someone has asked to stop it while it runs.
   stopping?: boolean;
+  // Whether its last conversation is kept and it could go on with it now.
+  can_continue?: boolean;
 }
 
 // GET /api/workspace: the projects, for Admins.

@@ -20,6 +20,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A card whose run has ended can be continued, with optional guidance.
 - A card shows the tools an agent used in each step, while it runs. A running card can be stopped.
 - A card shows what the model replied to each call, for Operators. The last reply is open if the card is
   blocked.

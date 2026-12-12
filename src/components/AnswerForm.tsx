@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import type { Answer, Question } from '../api/types';
+import { ContinueForm } from './ContinueForm';
 
 interface AnswerFormProps {
   question: Question;
@@ -25,7 +25,6 @@ export function AnswerForm({
   busy,
   onAnswer,
 }: AnswerFormProps) {
-  const [text, setText] = useState('');
   return (
     <fieldset disabled={busy}>
       <legend>The agent needs an answer</legend>
@@ -60,32 +59,14 @@ export function AnswerForm({
         </>
       )}
       {question.can_retry ? (
-        <>
-          <textarea
-            aria-label="Guidance for the agent"
-            placeholder="guidance for the agent"
-            rows={4}
-            value={text}
-            onChange={(e) => setText(e.target.value)}
-          />
-          <p className="muted">
-            Do not enter passwords or keys. Your answer goes to the LLM provider
-            and stays in the task history, which every viewer can read.
-          </p>
-          <button
-            type="button"
-            disabled={!text.trim()}
-            onClick={() => onAnswer({ action: 'guide', text: text.trim() })}
-          >
-            Send guidance
-          </button>{' '}
-          <button type="button" onClick={() => onAnswer({ action: 'retry' })}>
-            Retry
-          </button>{' '}
-        </>
+        <ContinueForm
+          onContinue={(text) =>
+            onAnswer(text ? { action: 'guide', text } : { action: 'retry' })
+          }
+        />
       ) : (
         <p className="muted">
-          This run has used all its tries. To start over, use “Run task”.
+          This run has used all its tries. “Continue” below lets it go on.
         </p>
       )}
       <button type="button" onClick={() => onAnswer({ action: 'skip' })}>
