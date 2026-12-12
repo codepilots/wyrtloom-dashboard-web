@@ -109,15 +109,16 @@ export function getChanges(
 }
 
 // Merge what a card is waiting with. The question id ties this to the changes
-// that were shown.
+// that were shown. `confirmed` says that the person knows what the check found.
 export function mergeTask(
   token: string,
   id: string,
   questionId: string,
+  confirmed: boolean,
 ): Promise<unknown> {
   return request(`/tasks/${encodeURIComponent(id)}/merge`, token, {
     method: 'POST',
-    json: { question_id: questionId },
+    json: { question_id: questionId, confirmed },
   });
 }
 

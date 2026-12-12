@@ -226,9 +226,11 @@ export function TaskDrawer({
               question={task.question}
               canWrite={canWrite}
               busy={busy}
-              onMerge={() => {
+              onMerge={(confirmed) => {
                 const questionId = task.question!.id;
-                void run(() => api.mergeTask(token, task.id, questionId));
+                void run(() =>
+                  api.mergeTask(token, task.id, questionId, confirmed),
+                );
               }}
               onAnswer={answer}
             />

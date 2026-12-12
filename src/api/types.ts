@@ -102,7 +102,64 @@ export interface Question {
   // The split to approve; null for an ordinary question.
   plan?: Plan | null;
   // The finished work to look over and merge; null for an ordinary question.
-  changes?: { commit: string; result: string } | null;
+  changes?: { commit: string; result: string; check?: Check | null } | null;
+}
+
+// What a check of an agent's work found. The texts may be a model's or a test's own
+// words, with characters that would not be seen already spelt out by the server.
+export interface Check {
+  commit: string;
+  base: string;
+  verdict: 'Good' | 'Weak' | 'Failing' | 'NotChecked';
+  reasons: string[];
+  measured: Measured | null; // Null if nothing could be measured.
+  unmeasured: string[];
+  inspected: Inspected[];
+  uninspected: Place[];
+  uninspected_why: string | null;
+  explained: { path: string; line: number; why: string; text: string }[];
+  at: string;
+}
+
+export interface Place {
+  path: string;
+  first: number;
+  last: number;
+}
+
+// A model's judgement of changed code that no test runs.
+export interface Inspected {
+  place: Place;
+  does: string;
+  needed: 'yes' | 'no' | 'unclear';
+  danger: 'none' | 'possible' | 'clear';
+  why: string;
+}
+
+export interface Measured {
+  tools: string[];
+  passed: number;
+  failed: { test: string; why: string; before: boolean }[];
+  skipped: string[];
+  passed_before: number | null;
+  lost: string[];
+  unsteady: string[];
+  new_tests: number;
+  new_tests_need_change: number | null;
+  unchecked: string[];
+  lines: number;
+  lines_run: number;
+  not_run: Place[];
+  branches: string[];
+  faults: number;
+  caught: number;
+  missed: { path: string; line: number; was: string; now: string }[];
+  faults_left_out: number;
+  coverage: number | null;
+  coverage_before: number | null;
+  risky: { path: string; line: number; what: string }[];
+  warnings: string[];
+  seconds: number;
 }
 
 // GET /api/tasks/:id/changes. The diff is model output, with characters that
@@ -157,6 +214,7 @@ export interface SecurityView {
   network_allowlist: string[];
   allow_shell: boolean;
   allow_git: boolean;
+  allow_sandboxed_run?: boolean;
 }
 
 // GET /api/config → { toml, security }

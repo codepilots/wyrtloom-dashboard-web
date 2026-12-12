@@ -87,6 +87,16 @@ Operators can act on tasks:
   over from scratch. Never put passwords or keys in an answer: it goes to the LLM provider and
   stays in the task history.
 
+- **Merge** an agent's changes to a project, send them back, or discard them. If checks are on, the result is shown above the changes:
+  - **Good**: the tests pass, run the changed lines, and notice planted faults.
+  - **Weak**: the tests pass, but miss something.
+  - **Failing**: a test fails, or one that passed before is gone.
+  - **Not checked**: nothing could be measured. This is not a pass.
+
+  Open each line for details. "Could do harm" is a second model's view of code that no test runs. Merging takes a second
+  click if that is shown, or if the result is Failing or Not checked. See
+  [checks.md](https://github.com/codepilots/wyrtloom/blob/main/docs/checks.md).
+
 Viewers see the board read-only; write affordances are hidden, and any server
 `403` is surfaced clearly.
 
@@ -94,7 +104,7 @@ Viewers see the board read-only; write affordances are hidden, and any server
 
 The Config view shows a structured, read-only summary of the security policy
 (`file_read_prefixes`, `file_write_prefixes`, `network_allowlist`, `allow_shell`,
-`allow_git`) plus an editable **raw-TOML** form, backed by `GET`/`PUT /api/config`.
+`allow_git`, `allow_sandboxed_run`) plus an editable **raw-TOML** form, backed by `GET`/`PUT /api/config`.
 The form has client-side sanity checks, but the **server re-parses and validates
 authoritatively** before saving — an invalid config is rejected with a generic
 error (internal detail is logged server-side, never echoed). See

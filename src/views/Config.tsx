@@ -137,6 +137,8 @@ export function Config() {
                 <dd>{security.allow_shell ? 'yes' : 'no'}</dd>
                 <dt>Allow git</dt>
                 <dd>{security.allow_git ? 'yes' : 'no'}</dd>
+                <dt>Allow sandboxed runs</dt>
+                <dd>{security.allow_sandboxed_run ? 'yes' : 'no'}</dd>
               </dl>
               <p className="muted">
                 This summary reflects the parsed policy. Edit the raw TOML below

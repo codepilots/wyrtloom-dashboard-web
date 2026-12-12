@@ -488,3 +488,48 @@ button.link {
 .diff-file {
   opacity: 0.7;
 }
+
+.check {
+  margin: 0.5rem 0;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.verdict {
+  padding: 0.1rem 0.5rem;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+}
+.verdict-good {
+  background: rgba(46, 160, 67, 0.22);
+}
+.verdict-weak {
+  background: rgba(210, 153, 34, 0.25);
+}
+.verdict-bad,
+.check-alarm {
+  background: rgba(248, 81, 73, 0.25);
+}
+.check-numbers {
+  margin: 0.5rem 0;
+}
+.check-numbers div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 0.5rem;
+}
+.check-numbers dt::after {
+  content: ':';
+}
+.check-numbers dd {
+  margin: 0;
+}
+.check ul {
+  margin: 0.2rem 0 0.5rem;
+  padding-left: 1.2rem;
+  font-size: 0.85rem;
+}
+/* Otherwise a long line in a diff makes the whole drawer wider. */
+fieldset {
+  min-width: 0;
+}

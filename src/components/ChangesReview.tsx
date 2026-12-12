@@ -3,15 +3,17 @@ import * as api from '../api/endpoints';
 import type { Answer, ChangesResponse, Question } from '../api/types';
 import { useToken } from '../auth/session-context';
 import { diffLines } from '../lib/diff';
+import { isAlarming, needsConfirmation, VERDICTS } from '../lib/check';
 import { errorMessage } from '../lib/errors';
 import { Banner } from './Banner';
+import { CheckResult } from './CheckResult';
 
 interface ChangesReviewProps {
   taskId: string;
   question: Question;
   canWrite: boolean;
   busy: boolean;
-  onMerge: () => void;
+  onMerge: (confirmed: boolean) => void;
   onAnswer: (answer: Answer) => void;
 }
 
@@ -29,6 +31,9 @@ export function ChangesReview({
   const [changes, setChanges] = useState<ChangesResponse | null>(null);
   const [error, setError] = useState('');
   const [text, setText] = useState('');
+  const [asking, setAsking] = useState(false);
+  const check = question.changes?.check;
+  const harmful = check?.inspected.some(isAlarming);
 
   useEffect(() => {
     let active = true;
@@ -53,6 +58,7 @@ export function ChangesReview({
       <blockquote className="run-text">
         {question.changes?.result || '(nothing)'}
       </blockquote>
+      {check && <CheckResult check={check} />}
       {!changes && !error && <p className="muted">Loading the changes…</p>}
       {changes && (
         <>
@@ -80,12 +86,40 @@ export function ChangesReview({
       {canWrite && (
         <>
           <p className="muted">
-            Nothing here has been compiled or tested. Merging puts it on the
-            branch wyrtloom/main, not on your own branches.
+            {check
+              ? 'A good check is no proof that this does what you meant. '
+              : 'Nothing here has been compiled or tested. '}
+            Merging puts it on the branch wyrtloom/main, not on your own
+            branches.
           </p>
-          <button type="button" disabled={!changes} onClick={onMerge}>
-            Merge
-          </button>
+          {asking && check ? (
+            <div role="alert">
+              <p>
+                <strong>
+                  {harmful
+                    ? 'This may hold harmful code: see above.'
+                    : `The check says: ${VERDICTS[check.verdict].label}.`}
+                </strong>{' '}
+                Merge it all the same?
+              </p>
+              <button type="button" onClick={() => onMerge(true)}>
+                Yes, merge it
+              </button>{' '}
+              <button type="button" onClick={() => setAsking(false)}>
+                No
+              </button>
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={!changes}
+              onClick={() =>
+                needsConfirmation(check) ? setAsking(true) : onMerge(false)
+              }
+            >
+              Merge
+            </button>
+          )}
           <p className="muted">Or send it back with what should be different:</p>
           <textarea
             aria-label="What the agent should do differently"

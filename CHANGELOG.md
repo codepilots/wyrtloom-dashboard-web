@@ -13,6 +13,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- Long lines in a diff no longer make the task drawer wider than the window.
 - The page had no styling under the dev server, because its own security policy blocked it.
 - A browser registered with an earlier server setup was told its session had expired and could
   not register again. Sign-in now says what is wrong and offers to register the browser again.
@@ -20,6 +21,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The check of an agent's work, above its changes: verdict, numbers, and what was found. Merging takes a second click if it
+  failed, was not checked or may do harm.
 - A card whose run has ended can be continued, with optional guidance.
 - A card shows the tools an agent used in each step, while it runs. A running card can be stopped.
 - A card shows what the model replied to each call, for Operators. The last reply is open if the card is
