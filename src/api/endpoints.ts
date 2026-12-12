@@ -13,8 +13,9 @@ import type {
   LoginResponse,
   LogsResponse,
   ModelCall,
-  PluginsResponse,
   Project,
+  SettingsChange,
+  SettingsResponse,
   Task,
   TaskState,
   Work,
@@ -219,8 +220,26 @@ export function putConfig(token: string, toml: string): Promise<void> {
   });
 }
 
-export function getPlugins(token: string): Promise<PluginsResponse> {
-  return request<PluginsResponse>('/plugins', token);
+export function getSettings(token: string): Promise<SettingsResponse> {
+  return request<SettingsResponse>('/settings', token);
+}
+
+// Takes effect when the host is next started. Returns what was done, in words.
+export function changeSettings(
+  token: string,
+  change: SettingsChange,
+): Promise<{ done: string[] }> {
+  return request('/settings', token, { method: 'PATCH', json: change });
+}
+
+// Fetch what checking a project needs. May take minutes.
+export function prepareProject(
+  token: string,
+  name: string,
+): Promise<{ result: string }> {
+  return request(`/projects/${encodeURIComponent(name)}/prepare`, token, {
+    method: 'POST',
+  });
 }
 
 // The calls to the model for one task, oldest first.

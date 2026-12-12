@@ -21,6 +21,9 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- **Settings**, in place of the Plugins page: forms made from what Wyrtloom and its plugins say about their settings. Admins can change them
+  and turn plugins on and off. Config is now called Config file.
+- Projects can be prepared for checks.
 - The check of an agent's work, above its changes: verdict, numbers, and what was found. Merging takes a second click if it
   failed, was not checked or may do harm.
 - A card whose run has ended can be continued, with optional guidance.

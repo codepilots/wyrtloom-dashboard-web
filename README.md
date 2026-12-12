@@ -23,9 +23,9 @@ to it over JSON.
   to **transition**, **claim**, and **block** a task. Operators can also create
   tasks. Write actions are hidden when the signed-in user lacks the Operator role
   and any server `403` is surfaced clearly.
-- **Plugins** — a manifest/capability table (name, version, class, enabled,
-  capabilities).
-- **Config** (Admin) — a structured read-only summary of the security policy plus
+- **Settings** — forms made from what the host and its plugins publish about their settings. Admins can change
+  them and turn plugins on and off.
+- **Config file** (Admin) — a structured read-only summary of the security policy plus
   an editable raw-TOML form with client-side sanity checks, backed by
   `GET|PUT /api/config`. The server re-parses and validates authoritatively.
 - **Logs** (Admin) — the call-logger entries as a table.

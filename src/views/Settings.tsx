@@ -1,0 +1,137 @@
+import { useState } from 'react';
+import { ApiError } from '../api/client';
+import * as api from '../api/endpoints';
+import { useSession, useToken } from '../auth/session-context';
+import { isAdmin } from '../auth/token';
+import { Banner } from '../components/Banner';
+import { SettingsForm } from '../components/SettingsForm';
+import { errorMessage } from '../lib/errors';
+import { useAsyncLoad } from '../lib/useAsyncLoad';
+import type { PluginSettings, SettingsChange, Values } from '../api/types';
+
+// Everything that can be set, as the core and its plugins describe it. Admins may
+// change it; others may look.
+export function Settings() {
+  const token = useToken();
+  const admin = isAdmin(useSession().roles);
+  const { data, error, loading, reload } = useAsyncLoad(() => api.getSettings(token), [token]);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState('');
+  const [done, setDone] = useState<string[]>([]);
+  // A change that the server wants a clear yes to, and what it asks. `at` is the group.
+  const [asked, setAsked] = useState<{ at: string; change: SettingsChange; questions: string[] } | null>(null);
+  // Counts saves, to start the forms afresh after each.
+  const [saves, setSaves] = useState(0);
+
+  async function save(at: string, change: SettingsChange) {
+    setBusy(true);
+    setFailed('');
+    setDone([]);
+    setAsked(null);
+    try {
+      setDone((await api.changeSettings(token, change)).done);
+      setSaves((n) => n + 1);
+      await reload();
+    } catch (e) {
+      if (e instanceof ApiError && e.questions.length) setAsked({ at, change, questions: e.questions });
+      else setFailed(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const question = (at: string) =>
+    asked?.at === at && (
+      <div className="ask" role="alert">
+        <p>This will:</p>
+        <ul>
+          {asked.questions.map((q) => (
+            <li key={q}>{q}</li>
+          ))}
+        </ul>
+        <div className="row">
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => void save(at, { ...asked.change, agreed: asked.questions })}
+          >
+            Yes, do this
+          </button>
+          <button type="button" className="ghost" onClick={() => setAsked(null)}>
+            No
+          </button>
+        </div>
+      </div>
+    );
+
+  const plugin = (p: PluginSettings) => {
+    const toggle = { plugins: { [p.id]: { enabled: !p.enabled } } };
+    return (
+      <section className="panel" key={p.id} aria-label={p.id}>
+        <div className="setting-head">
+          <h3>{p.schema.title || p.id}</h3>
+          <span className={p.enabled ? 'tag on' : 'tag'}>{p.enabled ? 'On' : 'Off'}</span>
+          {admin && !p.locked && (
+            <button type="button" className="ghost" disabled={busy} onClick={() => void save(p.id, toggle)}>
+              Turn {p.enabled ? 'off' : 'on'}
+            </button>
+          )}
+        </div>
+        {p.schema.description && <p>{p.schema.description}</p>}
+        {question(p.id)}
+        <SettingsForm
+          key={saves}
+          id={p.id}
+          schema={p.schema}
+          values={p.values}
+          editable={admin}
+          busy={busy}
+          onSave={(settings: Values) => void save(p.id, { plugins: { [p.id]: { settings } } })}
+        />
+        <details>
+          <summary className="muted">About this plugin</summary>
+          <p className="mono wrap">
+            {p.id} {p.version}, {p.contract}
+          </p>
+          <p>
+            {p.permissions.length ? `It may ${p.permissions.join('; ')}.` : 'It needs no permissions.'}
+          </p>
+          {p.locked && <p className="muted">{p.locked}</p>}
+        </details>
+      </section>
+    );
+  };
+
+  return (
+    <div className="settings-view">
+      <h2>Settings</h2>
+      <Banner kind="error" text={error} />
+      <Banner kind="error" text={failed} />
+      <Banner kind="success" text={done.length ? `Saved: ${done.join('; ')}.` : ''} />
+      {data?.restart_needed && (
+        <p className="panel" role="status">
+          The settings have changed since Wyrtloom was started. Restart it to use them.
+        </p>
+      )}
+      {loading && <p className="muted">Loading…</p>}
+      {data?.sections.map((s) => (
+        <section className="panel" key={s.id} aria-label={s.schema.title || s.id}>
+          <h3>{s.schema.title || s.id}</h3>
+          <p>{s.schema.description}</p>
+          {question(s.id)}
+          <SettingsForm
+            key={saves}
+            id={s.id}
+            schema={s.schema}
+            values={s.values}
+            editable={admin}
+            busy={busy}
+            onSave={(values) => void save(s.id, { sections: { [s.id]: values } })}
+          />
+        </section>
+      ))}
+      {data && <h2>Plugins</h2>}
+      {data?.plugins.map(plugin)}
+    </div>
+  );
+}

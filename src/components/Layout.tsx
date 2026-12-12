@@ -23,8 +23,8 @@ export function Layout() {
           <NavLink to="/board" className={linkClass}>
             Board
           </NavLink>
-          <NavLink to="/plugins" className={linkClass}>
-            Plugins
+          <NavLink to="/settings" className={linkClass}>
+            Settings
           </NavLink>
           {admin && (
             <>
@@ -32,7 +32,7 @@ export function Layout() {
                 Projects
               </NavLink>
               <NavLink to="/config" className={linkClass}>
-                Config
+                Config file
               </NavLink>
               <NavLink to="/logs" className={linkClass}>
                 Logs

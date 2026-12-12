@@ -391,6 +391,21 @@ a {
   gap: 0.3rem;
 }
 
+/* Settings */
+.settings-view { max-width: 720px; }
+.settings-view h3 { margin: 0; }
+.settings-form, .setting { display: flex; flex-direction: column; }
+.settings-form { gap: 1rem; }
+.setting { gap: 0.25rem; }
+.setting input[type='number'], .setting select { width: 12rem; max-width: 100%; }
+.setting .muted { font-size: 0.85rem; }
+.check-line, .setting-head { display: flex; align-items: center; gap: 0.6rem; }
+.setting-head button { margin-left: auto; }
+.settings-view details { margin-top: 0.8rem; }
+.tag { border: 1px solid var(--border); border-radius: 999px; padding: 0 0.6rem; font-size: 0.8rem; }
+.tag.on { font-weight: 600; }
+.ask { border: 1px solid var(--border); border-left-width: 4px; border-radius: 6px; padding: 0.2rem 0.9rem 0.8rem; margin: 0.8rem 0; }
+
 /* Config */
 .config-form {
   margin-top: 1rem;

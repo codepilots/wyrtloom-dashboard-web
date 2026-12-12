@@ -100,9 +100,9 @@ Operators can act on tasks:
 Viewers see the board read-only; write affordances are hidden, and any server
 `403` is surfaced clearly.
 
-## Config (Admin)
+## Config file (Admin)
 
-The Config view shows a structured, read-only summary of the security policy
+For what the Settings page does not cover. The Config view shows a structured, read-only summary of the security policy
 (`file_read_prefixes`, `file_write_prefixes`, `network_allowlist`, `allow_shell`,
 `allow_git`, `allow_sandboxed_run`) plus an editable **raw-TOML** form, backed by `GET`/`PUT /api/config`.
 The form has client-side sanity checks, but the **server re-parses and validates
@@ -110,11 +110,16 @@ authoritatively** before saving — an invalid config is rejected with a generic
 error (internal detail is logged server-side, never echoed). See
 [configuration.md](https://github.com/codepilots/wyrtloom-config/blob/main/docs/configuration.md) for the schema and validation rules.
 
-## Plugins
+## Settings
 
-The Plugins view is a manifest/capability table listing each configured plugin's
-name, version, class (`Safe`/`Unsafe`), enabled flag, and declared capabilities.
-It is available to **Viewers** and above (read-only).
+All settings of Wyrtloom and its plugins, with what each one does. Everyone can look; **Admins** can change them.
+
+- **Saving** affects only that group. If it gives a plugin new permissions or is risky, the page lists what it will do and asks first.
+- **Plugins** can be turned on and off. *About this plugin* says what it may do, and why it cannot be changed here if so.
+- **Changes apply after a restart** of Wyrtloom. A notice stays until then.
+- Keys are not shown or entered here, only whether they are set.
+
+To use checks: turn them on here, restart, then press **Prepare checks** for each Python project on the Projects page.
 
 ## Logs (Admin)
 

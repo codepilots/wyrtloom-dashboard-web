@@ -22,6 +22,7 @@ export function Projects() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState('');
   const [done, setDone] = useState('');
+  const [preparing, setPreparing] = useState('');
 
   async function run(change: () => Promise<unknown>, message: string) {
     setBusy(true);
@@ -37,6 +38,19 @@ export function Projects() {
     } finally {
       setBusy(false);
       await reload();
+    }
+  }
+
+  async function prepare(name: string) {
+    setPreparing(name);
+    setFailed('');
+    setDone('');
+    try {
+      setDone(`${name}: ${(await api.prepareProject(token, name)).result}`);
+    } catch (e) {
+      setFailed(errorMessage(e));
+    } finally {
+      setPreparing('');
     }
   }
 
@@ -192,6 +206,17 @@ export function Projects() {
                         >
                           Remove
                         </button>
+                        {data.can_prepare && (
+                          <button
+                            type="button"
+                            className="ghost"
+                            disabled={preparing !== ''}
+                            title="Downloads what its tests need. Do this once, and when its dependencies change."
+                            onClick={() => void prepare(p.name)}
+                          >
+                            {preparing === p.name ? 'Preparing…' : 'Prepare checks'}
+                          </button>
+                        )}
                       </div>
                     )}
                   </td>

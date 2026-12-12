@@ -11,7 +11,7 @@
 // UI can route to re-login or show "not authorized" without leaking detail.
 
 import { signRequest } from '../crypto/clientKey';
-import { API_BASE, parseError } from './config';
+import { API_BASE, parseError, parseQuestions } from './config';
 
 // Reused for both signing the body and parsing JSON error envelopes; one
 // module-level encoder avoids re-allocating per request.
@@ -19,10 +19,13 @@ const textEncoder = new TextEncoder();
 
 export class ApiError extends Error {
   readonly status: number;
-  constructor(status: number, message: string) {
+  // What a person must say yes to before the server does this.
+  readonly questions: string[];
+  constructor(status: number, message: string, questions: string[] = []) {
     super(message);
     this.name = 'ApiError';
     this.status = status;
+    this.questions = questions;
   }
   get isUnauthorized(): boolean {
     return this.status === 401;
@@ -161,7 +164,8 @@ export async function request<T>(
     throw new ApiError(401, await parseError(res));
   }
   if (!res.ok) {
-    throw new ApiError(res.status, await parseError(res));
+    const questions = res.status === 409 ? await parseQuestions(res.clone()) : [];
+    throw new ApiError(res.status, await parseError(res), questions);
   }
 
   if (res.status === 204) return undefined as T;

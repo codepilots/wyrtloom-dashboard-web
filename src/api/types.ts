@@ -70,6 +70,8 @@ export interface Task {
 
 // GET /api/workspace: the projects, for Admins.
 export interface WorkspaceResponse {
+  // Whether projects can be prepared for checks. Absent on older servers.
+  can_prepare?: boolean;
   enabled: boolean;
   // Turned on in the config, but not yet by the running server.
   restart_needed: boolean;
@@ -223,17 +225,57 @@ export interface ConfigResponse {
   security: SecurityView;
 }
 
-export interface PluginManifest {
-  name: string;
-  version: string;
-  class: string;
-  enabled: boolean;
-  capabilities: string;
+export type Values = Record<string, unknown>;
+
+// The part of JSON Schema that describes one setting. `x-secret` names the environment
+// variable that holds it; its value is then only whether it is set.
+export interface FieldSchema {
+  type?: string;
+  title?: string;
+  description?: string;
+  enum?: string[];
+  minimum?: number;
+  maximum?: number;
+  maxLength?: number;
+  items?: { type?: string };
+  readOnly?: boolean;
+  'x-secret'?: string;
 }
 
-// GET /api/plugins → { plugins: PluginManifest[] }
-export interface PluginsResponse {
-  plugins: PluginManifest[];
+export interface SettingsSchema {
+  title?: string;
+  description?: string;
+  properties?: Record<string, FieldSchema>;
+  'x-order'?: string[];
+}
+
+export interface SettingsGroup {
+  id: string;
+  schema: SettingsSchema;
+  values: Values;
+}
+
+export interface PluginSettings extends SettingsGroup {
+  contract: string;
+  version: string;
+  enabled: boolean;
+  permissions: string[];
+  // Why it cannot be turned on or off here.
+  locked: string | null;
+}
+
+// GET /api/settings
+export interface SettingsResponse {
+  sections: SettingsGroup[];
+  plugins: PluginSettings[];
+  restart_needed: boolean;
+}
+
+// PATCH /api/settings. `agreed` repeats the questions that were answered with yes.
+export interface SettingsChange {
+  sections?: Record<string, Values>;
+  plugins?: Record<string, { enabled?: boolean; settings?: Values }>;
+  agreed?: string[];
 }
 
 // GET /api/tasks/:id/calls: one call to the model.

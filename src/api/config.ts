@@ -21,3 +21,13 @@ export async function parseError(res: Response): Promise<string> {
   }
   return res.statusText || `HTTP ${res.status}`;
 }
+
+// The questions in an answer that asks for a clear yes, if it is one.
+export async function parseQuestions(res: Response): Promise<string[]> {
+  try {
+    const asked = ((await res.json()) as { needs_agreement?: unknown }).needs_agreement;
+    return Array.isArray(asked) ? asked.filter((q) => typeof q === 'string') : [];
+  } catch {
+    return [];
+  }
+}

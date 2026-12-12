@@ -5,7 +5,7 @@ import { Layout } from './components/Layout';
 import { RequireAuth } from './components/RequireAuth';
 import { Login } from './views/Login';
 import { Board } from './views/Board';
-import { Plugins } from './views/Plugins';
+import { Settings } from './views/Settings';
 import { Config } from './views/Config';
 import { Projects } from './views/Projects';
 import { Logs } from './views/Logs';
@@ -26,7 +26,7 @@ export default function App() {
             }
           >
             <Route path="/board" element={<Board />} />
-            <Route path="/plugins" element={<Plugins />} />
+            <Route path="/settings" element={<Settings />} />
             <Route
               path="/projects"
               element={
