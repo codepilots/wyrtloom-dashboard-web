@@ -4,6 +4,7 @@ import { useToken } from '../auth/session-context';
 import { ApiError } from '../api/client';
 import { AnswerForm } from './AnswerForm';
 import { Banner } from './Banner';
+import { ChangesReview } from './ChangesReview';
 import { errorMessage } from '../lib/errors';
 import {
   canCancel,
@@ -13,6 +14,7 @@ import {
 } from '../lib/runStatus';
 import {
   TASK_STATES,
+  type Answer,
   type Task,
   type TaskState,
 } from '../api/types';
@@ -80,6 +82,11 @@ export function TaskDrawer({
     }
   }
 
+  function answer(answer: Answer) {
+    const questionId = task.question!.id;
+    void run(() => api.answerTask(token, task.id, questionId, answer));
+  }
+
   return (
     <div className="drawer-backdrop" onClick={onClose}>
       <aside
@@ -120,6 +127,31 @@ export function TaskDrawer({
             <>
               <dt>Split into</dt>
               <dd>{parts.map((t) => cardLink(t.id))}</dd>
+            </>
+          )}
+          {task.work && (
+            <>
+              <dt>Project</dt>
+              <dd>{task.work.project}</dd>
+              <dt>May change</dt>
+              <dd className="mono">
+                {task.work.files.join(', ') || '—'}
+                {task.holds_files && (
+                  <span className="muted"> (in use by this card)</span>
+                )}
+              </dd>
+              {task.work.reads.length > 0 && (
+                <>
+                  <dt>May read</dt>
+                  <dd className="mono">{task.work.reads.join(', ')}</dd>
+                </>
+              )}
+            </>
+          )}
+          {task.waiting_for_files && (
+            <>
+              <dt>Files used by</dt>
+              <dd>{cardLink(task.waiting_for_files)}</dd>
             </>
           )}
           {task.block_reason && (
@@ -172,21 +204,35 @@ export function TaskDrawer({
           </ol>
         )}
 
+        {task.question?.changes && (
+          <>
+            <Banner kind="error" text={error} />
+            <ChangesReview
+              key={task.question.id}
+              taskId={task.id}
+              question={task.question}
+              canWrite={canWrite}
+              busy={busy}
+              onMerge={() => {
+                const questionId = task.question!.id;
+                void run(() => api.mergeTask(token, task.id, questionId));
+              }}
+              onAnswer={answer}
+            />
+          </>
+        )}
+
         {canWrite ? (
           <div className="actions">
-            <Banner kind="error" text={error} />
+            {!task.question?.changes && <Banner kind="error" text={error} />}
 
-            {task.question && (
+            {task.question && !task.question.changes && (
               <AnswerForm
                 key={task.question.id}
                 question={task.question}
+                hasFiles={!!task.work?.files.length}
                 busy={busy}
-                onAnswer={(answer) => {
-                  const questionId = task.question!.id;
-                  void run(() =>
-                    api.answerTask(token, task.id, questionId, answer),
-                  );
-                }}
+                onAnswer={answer}
               />
             )}
 
@@ -212,7 +258,9 @@ export function TaskDrawer({
               <legend>Execute</legend>
               {task.question && (
                 <p className="muted">
-                  This starts over and drops the agent’s question.
+                  {task.question.changes
+                    ? 'This starts over and drops the changes above.'
+                    : 'This starts over and drops the agent’s question.'}
                 </p>
               )}
               {task.waiting_for.length > 0 && (

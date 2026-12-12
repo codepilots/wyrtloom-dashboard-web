@@ -10,6 +10,9 @@
     -->
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'" />
     <title>Wyrtloom Dashboard</title>
+    <!-- Linked, not imported: the policy above blocks the inline styles that Vite's
+         dev server makes of an import. -->
+    <link rel="stylesheet" href="/src/index.css" />
   </head>
   <body>
     <div id="root"></div>

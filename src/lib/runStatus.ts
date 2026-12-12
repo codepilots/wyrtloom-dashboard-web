@@ -5,7 +5,11 @@ import type { Task, TaskState } from '../api/types';
 
 type RunFields = Pick<
   Task,
-  'state' | 'run_requested' | 'waiting_for' | 'run_when_ready'
+  | 'state'
+  | 'run_requested'
+  | 'waiting_for'
+  | 'run_when_ready'
+  | 'waiting_for_files'
 >;
 
 const RUNNABLE: readonly TaskState[] = ['Backlog', 'Todo', 'Ready', 'Blocked'];
@@ -38,6 +42,8 @@ export function canCancel(task: RunFields): boolean {
 
 export function runStatus(task: RunFields): string {
   if (task.state === 'Running') return 'Running…';
+  if (task.waiting_for_files)
+    return 'Queued, waiting for another card that uses the same files…';
   if (task.run_requested) return 'Queued, waiting for the worker…';
   if (task.run_when_ready) return 'Will run when its dependencies are done.';
   const n = task.waiting_for.length;

@@ -3,12 +3,28 @@ import type { Answer, Question } from '../api/types';
 
 interface AnswerFormProps {
   question: Question;
+  // Whether the card works on files, so that its parts ought to as well.
+  hasFiles: boolean;
   busy: boolean;
   onAnswer: (answer: Answer) => void;
 }
 
+function PathList({ label, paths }: { label: string; paths?: string[] }) {
+  if (!paths?.length) return null;
+  return (
+    <div>
+      {label}: <span className="mono">{paths.join(', ')}</span>
+    </div>
+  );
+}
+
 // Answer a blocked agent. The buttons are ours; only the question is the agent's.
-export function AnswerForm({ question, busy, onAnswer }: AnswerFormProps) {
+export function AnswerForm({
+  question,
+  hasFiles,
+  busy,
+  onAnswer,
+}: AnswerFormProps) {
   const [text, setText] = useState('');
   return (
     <fieldset disabled={busy}>
@@ -28,6 +44,11 @@ export function AnswerForm({ question, busy, onAnswer }: AnswerFormProps) {
               <li key={i}>
                 <strong>{part.title}</strong>
                 <blockquote className="run-text">{part.prompt}</blockquote>
+                <PathList label="May change" paths={part.files} />
+                {hasFiles && !part.files?.length && (
+                  <div>Changes no files: it can only answer in text.</div>
+                )}
+                <PathList label="May read" paths={part.reads} />
               </li>
             ))}
           </ol>

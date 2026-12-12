@@ -5,6 +5,7 @@ import { canWriteTasks } from '../auth/token';
 import { Banner } from '../components/Banner';
 import { TaskDrawer } from '../components/TaskDrawer';
 import { errorMessage } from '../lib/errors';
+import { parsePaths } from '../lib/paths';
 import { isRunPending } from '../lib/runStatus';
 import { TASK_STATES, type BoardResponse, type Task } from '../api/types';
 
@@ -24,6 +25,10 @@ export function Board() {
   // Create-task form state.
   const [newTitle, setNewTitle] = useState('');
   const [newDeps, setNewDeps] = useState('');
+  const [projects, setProjects] = useState<string[]>([]);
+  const [newProject, setNewProject] = useState('');
+  const [newFiles, setNewFiles] = useState('');
+  const [newReads, setNewReads] = useState('');
   const [createMsg, setCreateMsg] = useState('');
   const [creating, setCreating] = useState(false);
 
@@ -63,6 +68,18 @@ export function Board() {
     };
   }, [token]);
 
+  // Without projects, or with a server that predates them, the form leaves them out.
+  useEffect(() => {
+    let active = true;
+    api.getProjects(token).then(
+      (names) => active && setProjects(names),
+      () => undefined,
+    );
+    return () => {
+      active = false;
+    };
+  }, [token]);
+
   async function onCreate(e: React.FormEvent) {
     e.preventDefault();
     setCreateMsg('');
@@ -72,8 +89,17 @@ export function Board() {
         .split(',')
         .map((d) => d.trim())
         .filter(Boolean);
-      await api.createTask(token, newTitle.trim(), deps);
+      const work = newProject
+        ? {
+            project: newProject,
+            files: parsePaths(newFiles),
+            reads: parsePaths(newReads),
+          }
+        : undefined;
+      await api.createTask(token, newTitle.trim(), deps, work);
       setNewTitle('');
+      setNewFiles('');
+      setNewReads('');
       setNewDeps('');
       setCreateMsg('Task created.');
       await load();
@@ -144,6 +170,38 @@ export function Board() {
             value={newDeps}
             onChange={(e) => setNewDeps(e.target.value)}
           />
+          {projects.length > 0 && (
+            <select
+              aria-label="Project"
+              value={newProject}
+              onChange={(e) => setNewProject(e.target.value)}
+            >
+              <option value="">no project files</option>
+              {projects.map((name) => (
+                <option key={name} value={name}>
+                  {name}
+                </option>
+              ))}
+            </select>
+          )}
+          {newProject && (
+            <>
+              <input
+                type="text"
+                aria-label="Files it may change"
+                placeholder="may change: src/a.rs, docs/"
+                value={newFiles}
+                onChange={(e) => setNewFiles(e.target.value)}
+              />
+              <input
+                type="text"
+                aria-label="Files it may only read"
+                placeholder="may only read (optional)"
+                value={newReads}
+                onChange={(e) => setNewReads(e.target.value)}
+              />
+            </>
+          )}
           <button type="submit" disabled={creating || !newTitle.trim()}>
             {creating ? 'Creating…' : 'Create task'}
           </button>
@@ -173,7 +231,11 @@ export function Board() {
                       <div className="card-title">{t.title}</div>
                       <div className="card-meta">
                         {t.question && (
-                          <span className="tag needs-answer">needs an answer</span>
+                          <span className="tag needs-answer">
+                            {t.question.changes
+                              ? 'changes to merge'
+                              : 'needs an answer'}
+                          </span>
                         )}
                         {t.actor && <span className="tag">{t.actor}</span>}
                         {t.waiting_for.length > 0 && (
@@ -184,6 +246,12 @@ export function Board() {
                         )}
                         {t.run_when_ready && (
                           <span className="tag">runs when ready</span>
+                        )}
+                        {t.waiting_for_files && (
+                          <span className="tag">waiting for files</span>
+                        )}
+                        {t.work && (
+                          <span className="tag">{t.work.project}</span>
                         )}
                         {t.parent && <span className="tag">part</span>}
                         {t.depends_on.length > 0 && (

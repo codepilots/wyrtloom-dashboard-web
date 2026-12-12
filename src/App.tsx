@@ -7,6 +7,7 @@ import { Login } from './views/Login';
 import { Board } from './views/Board';
 import { Plugins } from './views/Plugins';
 import { Config } from './views/Config';
+import { Projects } from './views/Projects';
 import { Logs } from './views/Logs';
 import { Audit } from './views/Audit';
 
@@ -26,6 +27,14 @@ export default function App() {
           >
             <Route path="/board" element={<Board />} />
             <Route path="/plugins" element={<Plugins />} />
+            <Route
+              path="/projects"
+              element={
+                <RequireAuth adminOnly>
+                  <Projects />
+                </RequireAuth>
+              }
+            />
             <Route
               path="/config"
               element={

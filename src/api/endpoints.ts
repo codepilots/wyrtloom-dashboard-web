@@ -7,13 +7,17 @@ import type {
   Answer,
   AuditResponse,
   BoardResponse,
+  ChangesResponse,
   ConfigResponse,
   ExecuteResponse,
   LoginResponse,
   LogsResponse,
   PluginsResponse,
+  Project,
   Task,
   TaskState,
+  Work,
+  WorkspaceResponse,
 } from './types';
 
 export function login(
@@ -51,10 +55,68 @@ export function createTask(
   token: string,
   title: string,
   dependsOn: string[],
+  work?: Work,
 ): Promise<{ id: string }> {
   return request<{ id: string }>('/tasks', token, {
     method: 'POST',
-    json: { title, depends_on: dependsOn },
+    json: { title, depends_on: dependsOn, work },
+  });
+}
+
+// The projects whose files a card may work on. Empty if none are set up.
+export async function getProjects(token: string): Promise<string[]> {
+  return (await request<{ projects: string[] }>('/projects', token)).projects;
+}
+
+// The rest of managing projects is for Admins.
+export function getWorkspace(token: string): Promise<WorkspaceResponse> {
+  return request<WorkspaceResponse>('/workspace', token);
+}
+
+export function enableWorkspace(token: string): Promise<unknown> {
+  return request('/workspace/enable', token, { method: 'POST' });
+}
+
+export function addProject(token: string, project: Project): Promise<unknown> {
+  return request('/projects', token, { method: 'POST', json: project });
+}
+
+export function editProject(
+  token: string,
+  { name, path, base }: Project,
+): Promise<unknown> {
+  return request(`/projects/${encodeURIComponent(name)}`, token, {
+    method: 'PUT',
+    json: { path, base },
+  });
+}
+
+export function removeProject(token: string, name: string): Promise<unknown> {
+  return request(`/projects/${encodeURIComponent(name)}`, token, {
+    method: 'DELETE',
+  });
+}
+
+export function getChanges(
+  token: string,
+  id: string,
+): Promise<ChangesResponse> {
+  return request<ChangesResponse>(
+    `/tasks/${encodeURIComponent(id)}/changes`,
+    token,
+  );
+}
+
+// Merge what a card is waiting with. The question id ties this to the changes
+// that were shown.
+export function mergeTask(
+  token: string,
+  id: string,
+  questionId: string,
+): Promise<unknown> {
+  return request(`/tasks/${encodeURIComponent(id)}/merge`, token, {
+    method: 'POST',
+    json: { question_id: questionId },
   });
 }
 

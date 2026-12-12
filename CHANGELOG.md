@@ -13,12 +13,16 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The page had no styling under the dev server, because its own security policy blocked it.
 - A browser registered with an earlier server setup was told its session had expired and could
   not register again. Sign-in now says what is wrong and offers to register the browser again.
   A wrong password is no longer called an expired session either.
 
 ### Added
 
+- A Projects page for Admins: turn projects on, and add, edit and remove them.
+- Project files: choose a project and the files a card may change, look over the diff, and merge it, send
+  it back or discard it. Cards show which card they wait for when both need the same files.
 - Split cards: when an agent proposes to split its card, the drawer shows every part in full to
   approve. Cards link to their parent, parts and dependencies, and show what they wait for.
 - "Run when its dependencies are done" for cards that depend on unfinished ones, and a button to

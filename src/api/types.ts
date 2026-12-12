@@ -56,6 +56,38 @@ export interface Task {
   waiting_for: string[];
   // Whether it is to run as soon as its dependencies are done.
   run_when_ready: boolean;
+  // The project files it works on, if any.
+  work?: Work | null;
+  // Whether it has those files to itself at the moment.
+  holds_files?: boolean;
+  // The card a queued run waits for, because they need the same files.
+  waiting_for_files?: string | null;
+}
+
+// GET /api/workspace: the projects, for Admins.
+export interface WorkspaceResponse {
+  enabled: boolean;
+  // Turned on in the config, but not yet by the running server.
+  restart_needed: boolean;
+  projects: ProjectInfo[];
+}
+
+export interface Project {
+  name: string;
+  path: string;
+  base: string;
+}
+
+export interface ProjectInfo extends Project {
+  active: boolean; // Whether the running server knows it.
+  open_cards: number;
+  in_use: boolean; // A card has work under way, so it cannot be changed.
+}
+
+export interface Work {
+  project: string;
+  files: string[]; // Files and folders the agent may change.
+  reads: string[]; // Files and folders it is only shown.
 }
 
 export interface Question {
@@ -65,11 +97,27 @@ export interface Question {
   asked_at: string;
   // The split to approve; null for an ordinary question.
   plan?: Plan | null;
+  // The finished work to look over and merge; null for an ordinary question.
+  changes?: { commit: string; result: string } | null;
+}
+
+// GET /api/tasks/:id/changes. The diff is model output, with characters that
+// would not be seen already spelt out by the server.
+export interface ChangesResponse {
+  commit: string;
+  files: string[];
+  diff: string;
+  truncated: boolean;
 }
 
 // The parts are the model's own words, like `reason`.
 export interface Plan {
-  parts: { title: string; prompt: string }[];
+  parts: {
+    title: string;
+    prompt: string;
+    files?: string[];
+    reads?: string[];
+  }[];
 }
 
 // POST /api/tasks/:id/answer. Guidance is the only answer that carries text.

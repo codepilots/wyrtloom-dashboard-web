@@ -28,6 +28,9 @@ export function Layout() {
           </NavLink>
           {admin && (
             <>
+              <NavLink to="/projects" className={linkClass}>
+                Projects
+              </NavLink>
               <NavLink to="/config" className={linkClass}>
                 Config
               </NavLink>
