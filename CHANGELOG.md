@@ -13,6 +13,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Answer a blocked agent from the task drawer: send guidance, retry, skip or stop. Cards of
+  waiting tasks are marked "needs an answer".
 - The Audit view shows the **audit anchor** status (`anchor_verified` from
   `GET /api/audit`) beside the hash-chain status. A failed anchor is shown as a
   failure even when the chain verifies, which is the dropped-entries case. An API

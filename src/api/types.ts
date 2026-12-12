@@ -48,7 +48,21 @@ export interface Task {
   result: string | null;
   // Whether a requested run is waiting for the core's worker.
   run_requested: boolean;
+  // What a blocked agent is waiting to be told.
+  question: Question | null;
 }
+
+export interface Question {
+  id: string;
+  reason: string; // The model's own words: untrusted, render as text.
+  can_retry: boolean;
+  asked_at: string;
+}
+
+// POST /api/tasks/:id/answer. Guidance is the only answer that carries text.
+export type Answer =
+  | { action: 'guide'; text: string }
+  | { action: 'retry' | 'skip' | 'stop' };
 
 // GET /api/board → { columns: { "<State>": Task[] } }
 export interface BoardResponse {

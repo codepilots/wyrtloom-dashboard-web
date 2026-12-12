@@ -172,6 +172,9 @@ export function Board() {
                     >
                       <div className="card-title">{t.title}</div>
                       <div className="card-meta">
+                        {t.question && (
+                          <span className="tag needs-answer">needs an answer</span>
+                        )}
                         {t.actor && <span className="tag">{t.actor}</span>}
                         {t.depends_on.length > 0 && (
                           <span className="tag">

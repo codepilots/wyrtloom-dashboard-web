@@ -76,6 +76,16 @@ Operators can act on tasks:
 - **Claim** a task — a task in `Running` is claimed by exactly one worker; a
   second claim fails.
 - **Block** a task — blocking requires a reason.
+- **Run** a task — it is queued, and the drawer follows it until the result appears.
+- **Answer** a blocked agent — its card says "needs an answer". Open the task and choose:
+  - **Send guidance**: the agent continues with your text.
+  - **Retry**: the agent tries again with nothing added.
+  - **Skip**: the task is marked Done, so tasks that depend on it can start.
+  - **Stop**: the task stays Blocked and the question is closed.
+
+  A run gets three tries in all; after that, only Skip and Stop are offered. **Run task** starts
+  over from scratch. Never put passwords or keys in an answer: it goes to the LLM provider and
+  stays in the task history.
 
 Viewers see the board read-only; write affordances are hidden, and any server
 `403` is surfaced clearly.

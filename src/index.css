@@ -400,3 +400,8 @@ a {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+.needs-answer {
+  color: var(--warn);
+  font-weight: 600;
+}

@@ -4,6 +4,7 @@
 
 import { request } from './client';
 import type {
+  Answer,
   AuditResponse,
   BoardResponse,
   ConfigResponse,
@@ -105,6 +106,20 @@ export function executeTask(
     token,
     { method: 'POST', json: { prompt: prompt || null } },
   );
+}
+
+// Answer a blocked agent. The question id makes a late answer fail with 409
+// instead of reaching a newer question.
+export function answerTask(
+  token: string,
+  id: string,
+  questionId: string,
+  answer: Answer,
+): Promise<unknown> {
+  return request(`/tasks/${encodeURIComponent(id)}/answer`, token, {
+    method: 'POST',
+    json: { question_id: questionId, ...answer },
+  });
 }
 
 export function getConfig(token: string): Promise<ConfigResponse> {

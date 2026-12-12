@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import * as api from '../api/endpoints';
 import { useToken } from '../auth/session-context';
+import { ApiError } from '../api/client';
+import { AnswerForm } from './AnswerForm';
 import { Banner } from './Banner';
 import { errorMessage } from '../lib/errors';
 import { canRequestRun, runStatus } from '../lib/runStatus';
@@ -47,6 +49,8 @@ export function TaskDrawer({
       await onChanged();
     } catch (e) {
       setError(errorMessage(e));
+      // A conflict means the task has moved on, so show what it is now.
+      if (e instanceof ApiError && e.status === 409) await onChanged();
     } finally {
       setBusy(false);
     }
@@ -140,8 +144,27 @@ export function TaskDrawer({
           <div className="actions">
             <Banner kind="error" text={error} />
 
+            {task.question && (
+              <AnswerForm
+                key={task.question.id}
+                question={task.question}
+                busy={busy}
+                onAnswer={(answer) => {
+                  const questionId = task.question!.id;
+                  void run(() =>
+                    api.answerTask(token, task.id, questionId, answer),
+                  );
+                }}
+              />
+            )}
+
             <fieldset disabled={busy || !canRequestRun(task)}>
               <legend>Execute</legend>
+              {task.question && (
+                <p className="muted">
+                  This starts over and drops the agent’s question.
+                </p>
+              )}
               <input
                 type="text"
                 placeholder="prompt (blank = task title)"
