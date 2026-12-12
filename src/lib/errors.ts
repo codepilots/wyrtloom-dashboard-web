@@ -18,6 +18,25 @@ export function errorMessage(e: unknown): string {
   return 'Unexpected error.';
 }
 
+// Whether the server refused this browser's signature, as opposed to the person.
+export function isUnknownClient(e: unknown): boolean {
+  return e instanceof ApiError && e.isUnauthorized && e.message === 'client auth failed';
+}
+
+// Like errorMessage, for signing in: there is no session yet that could expire.
+export function loginErrorMessage(e: unknown): string {
+  if (isUnknownClient(e)) {
+    return (
+      'The server does not recognise this browser. Its registration may be from an ' +
+      "earlier setup, or this device's clock may be wrong."
+    );
+  }
+  if (e instanceof ApiError && e.isUnauthorized) {
+    return e.message === 'invalid credentials' ? 'Wrong username or password.' : e.message;
+  }
+  return errorMessage(e);
+}
+
 export function isForbidden(e: unknown): boolean {
   return e instanceof ApiError && e.isForbidden;
 }

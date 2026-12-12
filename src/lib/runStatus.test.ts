@@ -1,11 +1,19 @@
 import { describe, expect, it } from 'vitest';
-import { canRequestRun, isRunPending, runStatus } from './runStatus';
+import {
+  canCancel,
+  canRequestRun,
+  hasOpenDependencies,
+  isRunPending,
+  runStatus,
+} from './runStatus';
+
+const idle = { run_requested: false, waiting_for: [], run_when_ready: false };
 
 describe('run status', () => {
   it('follows a queued task, then a running one, then stops', () => {
-    const queued = { state: 'Ready', run_requested: true } as const;
-    const running = { state: 'Running', run_requested: false } as const;
-    const done = { state: 'Done', run_requested: false } as const;
+    const queued = { ...idle, state: 'Ready', run_requested: true } as const;
+    const running = { ...idle, state: 'Running' } as const;
+    const done = { ...idle, state: 'Done' } as const;
     expect([queued, running, done].map(isRunPending)).toEqual([true, true, false]);
     expect(runStatus(queued)).toContain('Queued');
     expect(runStatus(running)).toContain('Running');
@@ -14,9 +22,36 @@ describe('run status', () => {
 
   it('offers a run only where the server accepts one', () => {
     const can = (state: Parameters<typeof canRequestRun>[0]['state']) =>
-      canRequestRun({ state, run_requested: false });
+      canRequestRun({ ...idle, state });
     expect(['Backlog', 'Todo', 'Ready', 'Blocked'].every((s) => can(s as never))).toBe(true);
     expect(['Running', 'Done', 'Archived'].some((s) => can(s as never))).toBe(false);
-    expect(canRequestRun({ state: 'Ready', run_requested: true })).toBe(false);
+    expect(canRequestRun({ ...idle, state: 'Ready', run_requested: true })).toBe(false);
+  });
+
+  it('follows a card that waits for its parts or its dependencies', () => {
+    const split = { ...idle, state: 'Blocked', waiting_for: ['a', 'b'] } as const;
+    const armed = { ...idle, state: 'Backlog', run_when_ready: true } as const;
+    const fields = [split, armed].map((t) => ({ ...t, waiting_for: [...t.waiting_for] }));
+    expect(fields.map(isRunPending)).toEqual([true, true]);
+    expect(fields.map(canCancel)).toEqual([true, true]);
+    expect(fields.map(canRequestRun)).toEqual([true, false]);
+    expect(runStatus(fields[0])).toContain('2 of its cards');
+    expect(canCancel({ ...idle, state: 'Running' })).toBe(false);
+    expect(canCancel({ ...idle, state: 'Blocked' })).toBe(false);
+  });
+
+  it('knows whether dependencies are still open', () => {
+    const board = [
+      { id: 'a', state: 'Done' },
+      { id: 'b', state: 'Archived' },
+      { id: 'c', state: 'Todo' },
+    ] as const;
+    const open = (depends_on: string[]) => hasOpenDependencies({ depends_on }, board);
+    expect([open([]), open(['a', 'b']), open(['a', 'c']), open(['?'])]).toEqual([
+      false,
+      false,
+      true,
+      true,
+    ]);
   });
 });

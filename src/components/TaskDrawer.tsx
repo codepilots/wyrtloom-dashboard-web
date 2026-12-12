@@ -5,7 +5,12 @@ import { ApiError } from '../api/client';
 import { AnswerForm } from './AnswerForm';
 import { Banner } from './Banner';
 import { errorMessage } from '../lib/errors';
-import { canRequestRun, runStatus } from '../lib/runStatus';
+import {
+  canCancel,
+  canRequestRun,
+  hasOpenDependencies,
+  runStatus,
+} from '../lib/runStatus';
 import {
   TASK_STATES,
   type Task,
@@ -14,7 +19,10 @@ import {
 
 interface TaskDrawerProps {
   task: Task;
+  // Every card on the board, to name the related ones.
+  board: Task[];
   canWrite: boolean;
+  onOpen: (id: string) => void;
   onClose: () => void;
   onChanged: () => void | Promise<void>;
 }
@@ -27,7 +35,9 @@ function blockedByText(b: Task['block_reason']): string {
 
 export function TaskDrawer({
   task,
+  board,
   canWrite,
+  onOpen,
   onClose,
   onChanged,
 }: TaskDrawerProps) {
@@ -40,6 +50,20 @@ export function TaskDrawer({
   // Optional prompt for a run; blank means the task's title.
   const [execPrompt, setExecPrompt] = useState('');
   const status = runStatus(task);
+  const mustWait = hasOpenDependencies(task, board);
+  const parts = board.filter((t) => t.parent === task.id);
+
+  function cardLink(id: string) {
+    const card = board.find((t) => t.id === id);
+    return (
+      <div key={id}>
+        <button type="button" className="link" onClick={() => onOpen(id)}>
+          {card?.title ?? id}
+        </button>{' '}
+        {card && <span className="muted">{card.state}</span>}
+      </div>
+    );
+  }
 
   async function run(action: () => Promise<unknown>) {
     setError('');
@@ -84,12 +108,20 @@ export function TaskDrawer({
           <dd>
             {task.depends_on.length === 0
               ? '—'
-              : task.depends_on.map((d) => (
-                  <div key={d} className="mono">
-                    {d}
-                  </div>
-                ))}
+              : task.depends_on.map(cardLink)}
           </dd>
+          {task.parent && (
+            <>
+              <dt>Part of</dt>
+              <dd>{cardLink(task.parent)}</dd>
+            </>
+          )}
+          {parts.length > 0 && (
+            <>
+              <dt>Split into</dt>
+              <dd>{parts.map((t) => cardLink(t.id))}</dd>
+            </>
+          )}
           {task.block_reason && (
             <>
               <dt>Block</dt>
@@ -158,11 +190,34 @@ export function TaskDrawer({
               />
             )}
 
+            {canCancel(task) && (
+              <fieldset disabled={busy}>
+                <legend>Cancel</legend>
+                {task.waiting_for.length > 0 && (
+                  <p className="muted">
+                    This also cancels the cards below it that have not started.
+                    One that is running finishes first.
+                  </p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void run(() => api.cancelTask(token, task.id))}
+                >
+                  {task.waiting_for.length > 0 ? 'Stop this card' : 'Cancel run'}
+                </button>
+              </fieldset>
+            )}
+
             <fieldset disabled={busy || !canRequestRun(task)}>
               <legend>Execute</legend>
               {task.question && (
                 <p className="muted">
                   This starts over and drops the agent’s question.
+                </p>
+              )}
+              {task.waiting_for.length > 0 && (
+                <p className="muted">
+                  This starts over and cancels the cards it is waiting for.
                 </p>
               )}
               <input
@@ -179,11 +234,12 @@ export function TaskDrawer({
                       token,
                       task.id,
                       execPrompt.trim() || undefined,
+                      mustWait,
                     ),
                   )
                 }
               >
-                Run task
+                {mustWait ? 'Run when its dependencies are done' : 'Run task'}
               </button>
             </fieldset>
 

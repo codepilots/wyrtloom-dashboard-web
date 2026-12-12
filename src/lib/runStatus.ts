@@ -3,21 +3,57 @@
 
 import type { Task, TaskState } from '../api/types';
 
-type RunFields = Pick<Task, 'state' | 'run_requested'>;
+type RunFields = Pick<
+  Task,
+  'state' | 'run_requested' | 'waiting_for' | 'run_when_ready'
+>;
 
 const RUNNABLE: readonly TaskState[] = ['Backlog', 'Todo', 'Ready', 'Blocked'];
 
+// Whether the task may change without anyone touching it.
 export function isRunPending(task: RunFields): boolean {
-  return task.run_requested || task.state === 'Running';
+  return (
+    task.run_requested ||
+    task.state === 'Running' ||
+    task.waiting_for.length > 0 ||
+    task.run_when_ready
+  );
 }
 
 // Mirrors the server's rule; the server still decides.
 export function canRequestRun(task: RunFields): boolean {
-  return RUNNABLE.includes(task.state) && !task.run_requested;
+  return (
+    RUNNABLE.includes(task.state) && !task.run_requested && !task.run_when_ready
+  );
+}
+
+// Mirrors the server's rule, as above. A running task cannot be interrupted.
+export function canCancel(task: RunFields): boolean {
+  return (
+    task.waiting_for.length > 0 ||
+    task.run_when_ready ||
+    (task.run_requested && task.state === 'Ready')
+  );
 }
 
 export function runStatus(task: RunFields): string {
   if (task.state === 'Running') return 'Running…';
   if (task.run_requested) return 'Queued, waiting for the worker…';
+  if (task.run_when_ready) return 'Will run when its dependencies are done.';
+  const n = task.waiting_for.length;
+  if (n > 0) return `Waiting for ${n} of its cards to finish…`;
   return '';
+}
+
+// Whether a run has to wait for other cards first. A dependency that is not on
+// the board we have counts as unfinished; the server runs the task at once if
+// there is nothing to wait for.
+export function hasOpenDependencies(
+  task: Pick<Task, 'depends_on'>,
+  board: readonly Pick<Task, 'id' | 'state'>[],
+): boolean {
+  return task.depends_on.some((id) => {
+    const state = board.find((t) => t.id === id)?.state;
+    return state !== 'Done' && state !== 'Archived';
+  });
 }

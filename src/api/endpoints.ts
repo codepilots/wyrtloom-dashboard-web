@@ -100,12 +100,20 @@ export function executeTask(
   token: string,
   id: string,
   prompt?: string,
+  whenReady = false,
 ): Promise<ExecuteResponse> {
   return request<ExecuteResponse>(
     `/tasks/${encodeURIComponent(id)}/execute`,
     token,
-    { method: 'POST', json: { prompt: prompt || null } },
+    { method: 'POST', json: { prompt: prompt || null, when_ready: whenReady } },
   );
+}
+
+// Take back a run that has not started, or stop a task that waits for its parts.
+export function cancelTask(token: string, id: string): Promise<unknown> {
+  return request(`/tasks/${encodeURIComponent(id)}/cancel`, token, {
+    method: 'POST',
+  });
 }
 
 // Answer a blocked agent. The question id makes a late answer fail with 409

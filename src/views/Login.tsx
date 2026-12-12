@@ -2,15 +2,18 @@ import { useState, type FormEvent } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useSession } from '../auth/session-context';
 import { Banner } from '../components/Banner';
-import { errorMessage } from '../lib/errors';
+import { useReenroll } from '../auth/reenroll-context';
+import { isUnknownClient, loginErrorMessage } from '../lib/errors';
 
 export function Login() {
   const { signIn, expired } = useSession();
+  const reenroll = useReenroll();
   const navigate = useNavigate();
   const location = useLocation();
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [unknownClient, setUnknownClient] = useState(false);
   const [busy, setBusy] = useState(false);
 
   const from =
@@ -19,12 +22,14 @@ export function Login() {
   async function onSubmit(e: FormEvent) {
     e.preventDefault();
     setError('');
+    setUnknownClient(false);
     setBusy(true);
     try {
       await signIn(username, password);
       navigate(from, { replace: true });
     } catch (err) {
-      setError(errorMessage(err) || 'Sign in failed.');
+      setError(loginErrorMessage(err) || 'Sign in failed.');
+      setUnknownClient(isUnknownClient(err));
     } finally {
       setBusy(false);
     }
@@ -63,6 +68,11 @@ export function Login() {
         <button type="submit" disabled={busy || !username || !password}>
           {busy ? 'Signing in…' : 'Sign in'}
         </button>
+        {unknownClient && (
+          <button type="button" onClick={reenroll}>
+            Register this browser again
+          </button>
+        )}
       </form>
     </div>
   );

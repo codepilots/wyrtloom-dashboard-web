@@ -50,6 +50,12 @@ export interface Task {
   run_requested: boolean;
   // What a blocked agent is waiting to be told.
   question: Question | null;
+  // The card this one was split from.
+  parent: string | null;
+  // Parts of the current split that are not done; empty when not waiting.
+  waiting_for: string[];
+  // Whether it is to run as soon as its dependencies are done.
+  run_when_ready: boolean;
 }
 
 export interface Question {
@@ -57,12 +63,19 @@ export interface Question {
   reason: string; // The model's own words: untrusted, render as text.
   can_retry: boolean;
   asked_at: string;
+  // The split to approve; null for an ordinary question.
+  plan?: Plan | null;
+}
+
+// The parts are the model's own words, like `reason`.
+export interface Plan {
+  parts: { title: string; prompt: string }[];
 }
 
 // POST /api/tasks/:id/answer. Guidance is the only answer that carries text.
 export type Answer =
   | { action: 'guide'; text: string }
-  | { action: 'retry' | 'skip' | 'stop' };
+  | { action: 'retry' | 'skip' | 'stop' | 'approve' };
 
 // GET /api/board → { columns: { "<State>": Task[] } }
 export interface BoardResponse {
@@ -132,5 +145,6 @@ export interface AuditResponse {
 // task itself for progress, the result or the reason it was blocked.
 export interface ExecuteResponse {
   task_id: string;
-  status: 'queued';
+  // 'waiting' if it runs once its dependencies are done.
+  status: 'queued' | 'waiting';
 }

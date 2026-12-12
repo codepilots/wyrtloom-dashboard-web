@@ -16,8 +16,11 @@ import {
 import { enroll, hasIdentity } from '../crypto/clientKey';
 import { Banner } from '../components/Banner';
 import { errorMessage } from '../lib/errors';
+import { ReenrollContext } from './reenroll-context';
 
-type Status = 'checking' | 'needed' | 'ready' | 'unavailable';
+// 'again': enrolled, but registering anew. The old identity is replaced only if
+// that succeeds.
+type Status = 'checking' | 'needed' | 'again' | 'ready' | 'unavailable';
 
 export function EnrollGate({ children }: { children: ReactNode }) {
   const [status, setStatus] = useState<Status>('checking');
@@ -43,6 +46,11 @@ export function EnrollGate({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
+  }, []);
+
+  const reenroll = useCallback(() => {
+    setError('');
+    setStatus('again');
   }, []);
 
   const onSubmit = useCallback(
@@ -95,7 +103,7 @@ export function EnrollGate({ children }: { children: ReactNode }) {
     );
   }
 
-  if (status === 'needed') {
+  if (status === 'needed' || status === 'again') {
     return (
       <div className="login-shell">
         <form className="login-card" onSubmit={onSubmit}>
@@ -131,10 +139,15 @@ export function EnrollGate({ children }: { children: ReactNode }) {
           <button type="submit" disabled={busy || !apiKey.trim()}>
             {busy ? 'Enrolling…' : 'Enroll'}
           </button>
+          {status === 'again' && (
+            <button type="button" disabled={busy} onClick={() => setStatus('ready')}>
+              Back to sign in
+            </button>
+          )}
         </form>
       </div>
     );
   }
 
-  return <>{children}</>;
+  return <ReenrollContext value={reenroll}>{children}</ReenrollContext>;
 }

@@ -17,6 +17,27 @@ export function AnswerForm({ question, busy, onAnswer }: AnswerFormProps) {
       <blockquote className="run-text">
         {question.reason || '(no reason given)'}
       </blockquote>
+      {question.plan && (
+        <>
+          <p>
+            Approving creates these cards and runs them. Each agent is sent
+            exactly the text shown here:
+          </p>
+          <ol className="plan">
+            {question.plan.parts.map((part, i) => (
+              <li key={i}>
+                <strong>{part.title}</strong>
+                <blockquote className="run-text">{part.prompt}</blockquote>
+              </li>
+            ))}
+          </ol>
+          <button type="button" onClick={() => onAnswer({ action: 'approve' })}>
+            Approve and run {question.plan.parts.length}{' '}
+            {question.plan.parts.length === 1 ? 'card' : 'cards'}
+          </button>
+          <p className="muted">Or ask for something else:</p>
+        </>
+      )}
       {question.can_retry ? (
         <>
           <textarea

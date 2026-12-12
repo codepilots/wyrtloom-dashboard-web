@@ -11,8 +11,18 @@ adheres to [Semantic Versioning](https://semver.org/).
   answer. The task drawer follows the run and shows its prompt and result. Needs the
   `wyrtloom-dashboard-api` release that runs under `wyrtloom serve`.
 
+### Fixed
+
+- A browser registered with an earlier server setup was told its session had expired and could
+  not register again. Sign-in now says what is wrong and offers to register the browser again.
+  A wrong password is no longer called an expired session either.
+
 ### Added
 
+- Split cards: when an agent proposes to split its card, the drawer shows every part in full to
+  approve. Cards link to their parent, parts and dependencies, and show what they wait for.
+- "Run when its dependencies are done" for cards that depend on unfinished ones, and a button to
+  cancel a run that has not started or a card that waits for its parts.
 - Answer a blocked agent from the task drawer: send guidance, retry, skip or stop. Cards of
   waiting tasks are marked "needs an answer".
 - The Audit view shows the **audit anchor** status (`anchor_verified` from

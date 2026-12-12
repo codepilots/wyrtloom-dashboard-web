@@ -176,6 +176,16 @@ export function Board() {
                           <span className="tag needs-answer">needs an answer</span>
                         )}
                         {t.actor && <span className="tag">{t.actor}</span>}
+                        {t.waiting_for.length > 0 && (
+                          <span className="tag">
+                            waiting for {t.waiting_for.length} card
+                            {t.waiting_for.length === 1 ? '' : 's'}
+                          </span>
+                        )}
+                        {t.run_when_ready && (
+                          <span className="tag">runs when ready</span>
+                        )}
+                        {t.parent && <span className="tag">part</span>}
                         {t.depends_on.length > 0 && (
                           <span className="tag">
                             {t.depends_on.length} dep
@@ -202,8 +212,11 @@ export function Board() {
 
       {selected && (
         <TaskDrawer
+          key={selected.id}
           task={selected}
+          board={Object.values(board?.columns ?? {}).flat()}
           canWrite={canWrite}
+          onOpen={(id) => void openTask(id)}
           onClose={() => setSelected(null)}
           onChanged={() => refresh(selected.id)}
         />
