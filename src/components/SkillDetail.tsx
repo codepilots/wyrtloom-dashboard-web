@@ -149,7 +149,7 @@ function Runs({ name, current }: { name: string; current: string | null }) {
       )}
       <p className="muted">
         Without any skill: {countsText(record.without)}.
-        {record.passed_over > 0 && ` Shown to an agent but not opened: ${record.passed_over}.`} Other things differ between
+        {record.passed_over > 0 && ` Offered for a card but not used: ${record.passed_over}.`} Other things differ between
         cards too, so a few of them prove little.
       </p>
       {runs.length > 0 && (
@@ -160,7 +160,7 @@ function Runs({ name, current }: { name: string; current: string | null }) {
               <li key={i}>
                 {title ?? 'a card that is gone'}: {endingText(run.ending)}{' '}
                 <span className="muted">
-                  {run.opened.some((s) => s.name === name) ? 'found by the agent' : 'chosen by a person'}, {run.at.slice(0, 10)}
+                  {run.opened.some((s) => s.name === name) ? 'found by the agent' : run.picked ? 'picked for the card' : 'chosen by a person'}, {run.at.slice(0, 10)}
                 </span>
               </li>
             ))}

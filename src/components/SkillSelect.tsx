@@ -29,7 +29,7 @@ export function SkillSelect({
       {own && <p className="muted">This agent has skills of its own, so it gets none from here.</p>}
       <fieldset disabled={disabled}>
         <legend className="muted">
-          At most {MAX_CHOSEN}. Fewer work better. If you tick nothing, an agent that works on files may look for one itself.
+          At most {MAX_CHOSEN}. Fewer work better. If you tick nothing, one may be picked for the card, and an agent that works on files may look for one itself.
         </legend>
         <label className="check-line">
           <input

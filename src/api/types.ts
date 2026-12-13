@@ -135,7 +135,7 @@ export interface SkillRunsResponse {
   runs: {
     title: string | null;
     judgement: keyof RunCounts;
-    run: { card: string; project: string | null; ending: string; at: string; given: UsedSkill[]; opened: UsedSkill[] };
+    run: { card: string; project: string | null; ending: string; at: string; given: UsedSkill[]; picked: boolean; opened: UsedSkill[] };
   }[];
 }
 

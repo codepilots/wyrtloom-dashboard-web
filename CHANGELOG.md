@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- The cards of a skill say whether it was picked by a plugin, chosen by a person or found by the agent.
 - A skill shows how cards went with it. A card can be set to run without skills; left open, its agent may look for one.
 - A Skills page: take in, write, read, compare, accept and refuse skills, and go back to an earlier version. Cards have a choice of skills.
 - Settings scroll to a question, an error or what was saved, which could be out of sight.
