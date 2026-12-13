@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Settings scroll to a question, an error or what was saved, which could be out of sight.
 - *Find a model* searches all providers, with prices. Several providers of one model can be picked in order, with monthly limits.
 - Each model reply shows its provider.
 - Adding a project shows what each plugin could do with the folder, and what it would change, before you choose.

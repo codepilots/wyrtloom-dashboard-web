@@ -11,6 +11,9 @@ import { errorMessage } from '../lib/errors';
 import { useAsyncLoad } from '../lib/useAsyncLoad';
 import type { PluginSettings, SettingsChange, Values } from '../api/types';
 
+// Questions and outcomes are often far from the button that was pressed, as the page is long.
+const bringIntoView = (el: HTMLElement | null) => el?.scrollIntoView({ block: 'center' });
+
 // Everything that can be set, as the core and its plugins describe it. Admins may
 // change it; others may look.
 export function Settings() {
@@ -44,7 +47,7 @@ export function Settings() {
 
   const question = (at: string) =>
     asked?.at === at && (
-      <div className="ask" role="alert">
+      <div className="ask" role="alert" ref={bringIntoView}>
         <p>This will:</p>
         <ul>
           {asked.questions.map((q) => (
@@ -122,8 +125,16 @@ export function Settings() {
     <div className="settings-view">
       <h2>Settings</h2>
       <Banner kind="error" text={error} />
-      <Banner kind="error" text={failed} />
-      <Banner kind="success" text={done.length ? `Saved: ${done.join('; ')}.` : ''} />
+      {failed && (
+        <div ref={bringIntoView}>
+          <Banner kind="error" text={failed} />
+        </div>
+      )}
+      {done.length > 0 && (
+        <div ref={bringIntoView}>
+          <Banner kind="success" text={`Saved: ${done.join('; ')}.`} />
+        </div>
+      )}
       {data?.restart_needed && (
         <p className="panel" role="status">
           The settings have changed since Wyrtloom was started. Restart it to use them.
