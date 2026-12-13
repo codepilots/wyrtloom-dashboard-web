@@ -4,6 +4,7 @@ import * as api from '../api/endpoints';
 import { useSession, useToken } from '../auth/session-context';
 import { isAdmin } from '../auth/token';
 import { Banner } from '../components/Banner';
+import { ModelChoices } from '../components/ModelChoices';
 import { Listens, Publishes } from '../components/PluginMessages';
 import { SettingsForm } from '../components/SettingsForm';
 import { errorMessage } from '../lib/errors';
@@ -145,6 +146,20 @@ export function Settings() {
           />
         </section>
       ))}
+      {data?.choices && (
+        <section className="panel" aria-label="Models for cards">
+          <h3>Models for cards</h3>
+          <p>Other models that a card can be given to.</p>
+          {question('choices')}
+          <ModelChoices
+            key={saves}
+            choices={data.choices}
+            editable={admin}
+            busy={busy}
+            onChange={(change) => void save('choices', change)}
+          />
+        </section>
+      )}
       {data && <h2>Plugins</h2>}
       {data?.plugins.map(plugin)}
       {data?.publishes && (

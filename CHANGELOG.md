@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- Adding a project shows what each plugin could do with the folder, and what it would change, before you choose.
+- Merged work in a plain folder is shown and taken over from the Projects page.
+- A project that is switched off shows the reason, with *Try again*.
+- Settings look up the models at an address and add them for cards.
 - A card's provider can be chosen on the board and in its details.
 - What plugins say about finished work is shown before merging.
 - Settings show what each plugin publishes and listens for, what it may do, and plugins that fail.

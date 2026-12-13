@@ -390,6 +390,18 @@ a {
   flex-direction: column;
   gap: 0.3rem;
 }
+.project-form label.check-line {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.6rem;
+}
+.project-form fieldset {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.project-form label.check-line input {
+  width: auto;
+}
 
 /* Settings */
 .settings-view { max-width: 720px; }

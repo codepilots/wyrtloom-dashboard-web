@@ -8,17 +8,22 @@ import type {
   AuditResponse,
   BoardResponse,
   ChangesResponse,
+  ChosenProject,
   ConfigResponse,
   ExecuteResponse,
   LoginResponse,
   LogsResponse,
   ModelCall,
+  ModelsOffered,
+  Offer,
   Project,
   ProviderInfo,
   SettingsChange,
   SettingsResponse,
+  TakenOver,
   Task,
   TaskState,
+  Values,
   Work,
   WorkspaceResponse,
 } from './types';
@@ -110,6 +115,40 @@ export function editProject(
   return request(`/projects/${encodeURIComponent(name)}`, token, {
     method: 'PUT',
     json: { path, base },
+  });
+}
+
+export async function getOffers(token: string, source: string): Promise<Offer[]> {
+  const json = { source };
+  return (await request<{ offers: Offer[] }>('/workspace/offers', token, { method: 'POST', json })).offers;
+}
+
+export function addChosenProject(token: string, json: ChosenProject): Promise<unknown> {
+  return request('/projects', token, { method: 'POST', json });
+}
+
+export function setProject(token: string, name: string, path: string, settings: Values): Promise<unknown> {
+  return request(`/projects/${encodeURIComponent(name)}`, token, {
+    method: 'PUT',
+    json: { path, settings },
+  });
+}
+
+// Switch projects on again that can be used now.
+export function lookAgain(token: string): Promise<unknown> {
+  return request('/workspace/look-again', token, { method: 'POST' });
+}
+
+// Merged work that is not in the project's folder yet.
+export async function getWaiting(token: string, name: string): Promise<ChangesResponse | null> {
+  const path = `/projects/${encodeURIComponent(name)}/waiting`;
+  return (await request<{ changes: ChangesResponse | null }>(path, token)).changes;
+}
+
+export function takeOver(token: string, name: string, commit: string): Promise<TakenOver> {
+  return request(`/projects/${encodeURIComponent(name)}/take-over`, token, {
+    method: 'POST',
+    json: { commit },
   });
 }
 
@@ -250,6 +289,12 @@ export function changeSettings(
   change: SettingsChange,
 ): Promise<{ done: string[] }> {
   return request('/settings', token, { method: 'PATCH', json: change });
+}
+
+// What each provider has at an address. The server connects to it.
+export async function getModelsAt(token: string, address: string): Promise<ModelsOffered[]> {
+  const json = { address };
+  return (await request<{ offers: ModelsOffered[] }>('/providers/offers', token, { method: 'POST', json })).offers;
 }
 
 // Fetch what checking a project needs. May take minutes.

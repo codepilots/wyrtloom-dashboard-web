@@ -2,11 +2,11 @@ import { useEffect, useState } from 'react';
 import * as api from '../api/endpoints';
 import type { Answer, ChangesResponse, Question } from '../api/types';
 import { useToken } from '../auth/session-context';
-import { diffLines } from '../lib/diff';
 import { holds } from '../lib/check';
 import { errorMessage } from '../lib/errors';
 import { Banner } from './Banner';
 import { CheckResult } from './CheckResult';
+import { Diff } from './Diff';
 import { PluginAnswers } from './PluginAnswers';
 
 interface ChangesReviewProps {
@@ -71,17 +71,12 @@ export function ChangesReview({
               : `${changes.files.length} files change`}
             : <span className="mono">{changes.files.join(', ')}</span>
           </p>
-          <pre className="diff" tabIndex={0} aria-label="Changes">
-            {diffLines(changes.diff).map((line, i) => (
-              <span key={i} className={`diff-${line.kind}`}>
-                {line.text + '\n'}
-              </span>
-            ))}
-          </pre>
+          <Diff text={changes.diff} />
           {changes.truncated && (
             <p>
-              This is too long to show in full. Look at the rest in Git before
-              merging: commit <span className="mono">{changes.commit}</span>.
+              This is too long to show in full. If the project is in Git, look
+              at the rest there before merging: commit{' '}
+              <span className="mono">{changes.commit}</span>.
             </p>
           )}
         </>
@@ -92,8 +87,7 @@ export function ChangesReview({
             {check
               ? 'A good check is no proof that this does what you meant. '
               : 'Nothing here has been compiled or tested. '}
-            Merging puts it on the branch wyrtloom/main, not on your own
-            branches.
+            Merging does not change your own branches or files.
           </p>
           {asking ? (
             <div role="alert">

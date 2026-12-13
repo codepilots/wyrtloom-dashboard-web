@@ -1,14 +1,17 @@
 import { useState } from 'react';
 import * as api from '../api/endpoints';
 import { useToken } from '../auth/session-context';
+import { AddProject } from '../components/AddProject';
 import { Banner } from '../components/Banner';
+import { SettingFields } from '../components/SettingsForm';
+import { TakeOver } from '../components/TakeOver';
 import { errorMessage } from '../lib/errors';
 import { useAsyncLoad } from '../lib/useAsyncLoad';
-import type { ProjectInfo } from '../api/types';
+import type { ProjectInfo, Values } from '../api/types';
 
 const EMPTY = { name: '', path: '', base: 'main' };
 
-// The Git repositories that cards may work on. For Admins only.
+// The folders that cards may work on. For Admins only.
 export function Projects() {
   const token = useToken();
   const { data, error, loading, reload } = useAsyncLoad(
@@ -18,6 +21,9 @@ export function Projects() {
   const [form, setForm] = useState(EMPTY);
   // The project whose details are in the form, or null when adding one.
   const [editing, setEditing] = useState<string | null>(null);
+  // Settings of the project in the form. An older server only knows its branch.
+  const [settings, setSettings] = useState<Values>({});
+  const [taking, setTaking] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState('');
@@ -67,7 +73,13 @@ export function Projects() {
       base: form.base.trim(),
     };
     const ok = editing
-      ? await run(() => api.editProject(token, project), `Saved ${editing}.`)
+      ? await run(
+          () =>
+            data?.offers
+              ? api.setProject(token, editing, project.path, settings)
+              : api.editProject(token, project),
+          `Saved ${editing}.`,
+        )
       : await run(
           () => api.addProject(token, project),
           `Added ${project.name}. Cards can use it now.`,
@@ -75,9 +87,24 @@ export function Projects() {
     if (ok) closeForm();
   }
 
+  async function take(name: string, commit: string) {
+    setTaking(null);
+    let left: string[] = [];
+    const ok = await run(async () => {
+      left = (await api.takeOver(token, name, commit)).left;
+    }, `The merged work for ${name} is in your folder.`);
+    if (ok && left.length) {
+      setDone('');
+      setFailed(
+        `You changed these meanwhile, so they were left alone: ${left.join(', ')}. The rest is in your folder.`,
+      );
+    }
+  }
+
   function startEditing(p: ProjectInfo) {
     setEditing(p.name);
     setForm({ name: p.name, path: p.path, base: p.base });
+    setSettings(p.settings ?? {});
     setRemoving(null);
     setFailed('');
     setDone('');
@@ -90,12 +117,17 @@ export function Projects() {
       setForm({ ...form, [key]: e.target.value }),
   });
 
+  const schema = data?.projects.find((p) => p.name === editing)?.schema;
+
   return (
     <div>
       <h2>Projects</h2>
       <p className="muted">
-        Git repositories that cards may work on. Approved changes go to the
-        branch <code>wyrtloom/main</code>; your own branches are never changed.
+        Folders that cards may work on. In a Git repository, approved changes go
+        to the branch <code>wyrtloom/main</code>; your own branches are never
+        changed.
+        {data?.offers &&
+          ' For a folder without Git they wait here until you put them into it.'}
       </p>
       <Banner kind="error" text={error} />
       <Banner kind="error" text={failed} />
@@ -114,7 +146,8 @@ export function Projects() {
               <p>
                 Projects are turned off. Turning them on lets Wyrtloom run Git in
                 the repositories you add here. Files on a card are sent to the
-                model provider.
+                model provider. For folders without Git, turn on the plugin for
+                plain folders in Settings instead.
               </p>
               <button
                 type="button"
@@ -134,7 +167,7 @@ export function Projects() {
             <tr>
               <th>Name</th>
               <th>Folder</th>
-              <th>Starts from</th>
+              <th>{data.offers ? 'Kept with' : 'Starts from'}</th>
               <th>Open cards</th>
               {data.enabled && <th>Actions</th>}
             </tr>
@@ -142,13 +175,20 @@ export function Projects() {
           <tbody>
             {data.projects.map((p) => (
               <tr key={p.name}>
-                <td>{p.name}</td>
+                <td>
+                  {p.name}
+                  {p.off && (
+                    <div>
+                      <strong>Switched off:</strong> {p.off}
+                    </div>
+                  )}
+                </td>
                 <td className="mono wrap">{p.path}</td>
-                <td className="mono">{p.base}</td>
+                {data.offers ? <td>{p.workspace}</td> : <td className="mono">{p.base}</td>}
                 <td>
                   {p.open_cards}
                   {p.in_use && <span className="muted"> (in use)</span>}
-                  {data.enabled && !p.active && (
+                  {data.enabled && !p.active && !p.off && (
                     <div className="muted">Not loaded until a restart</div>
                   )}
                 </td>
@@ -157,8 +197,10 @@ export function Projects() {
                     {removing === p.name ? (
                       <>
                         <div>
-                          Take {p.name} off the list? The repository and its
-                          branches stay as they are.
+                          Take {p.name} off the list? The folder stays as it
+                          is.
+                          {!!p.waiting &&
+                            ' Merged work is not in it yet, and you could no longer put it there from here.'}
                           {p.open_cards > 0 &&
                             ' Its open cards cannot run without it.'}
                         </div>
@@ -188,6 +230,25 @@ export function Projects() {
                       </>
                     ) : (
                       <div className="row">
+                        {p.off && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => void run(() => api.lookAgain(token), '')}
+                          >
+                            Try again
+                          </button>
+                        )}
+                        {!!p.waiting && (
+                          <button
+                            type="button"
+                            disabled={busy}
+                            onClick={() => setTaking(p.name)}
+                          >
+                            Merged work ({p.waiting}{' '}
+                            {p.waiting === 1 ? 'file' : 'files'})
+                          </button>
+                        )}
                         <button
                           type="button"
                           className="ghost"
@@ -234,7 +295,29 @@ export function Projects() {
         </table>
       )}
 
-      {data?.enabled && (
+      {taking && (
+        <TakeOver
+          key={taking}
+          name={taking}
+          busy={busy}
+          onTake={(commit) => void take(taking, commit)}
+          onClose={() => setTaking(null)}
+        />
+      )}
+
+      {data?.offers && !editing && (
+        <AddProject
+          busy={busy}
+          onAdd={(p) =>
+            run(
+              () => api.addChosenProject(token, p),
+              `Added ${p.name}. Cards can use it now.`,
+            )
+          }
+        />
+      )}
+
+      {data?.enabled && (!data.offers || editing) && (
         <form onSubmit={onSubmit} className="panel project-form">
           <h3>{editing ? `Edit ${editing}` : 'Add a project'}</h3>
           {!editing && (
@@ -247,10 +330,24 @@ export function Projects() {
             Folder, on the computer Wyrtloom runs on
             <input {...field('path')} placeholder="/home/you/my-app" />
           </label>
-          <label>
-            Branch that work starts from
-            <input {...field('base')} />
-          </label>
+          {schema ? (
+            <SettingFields
+              id={`edit-${editing}`}
+              schema={schema}
+              values={settings}
+              editable
+              onChange={(key, value) =>
+                setSettings({ ...settings, [key]: value })
+              }
+            />
+          ) : (
+            !data.offers && (
+              <label>
+                Branch that work starts from
+                <input {...field('base')} />
+              </label>
+            )
+          )}
           <div className="row">
             <button type="submit" disabled={busy}>
               {busy ? 'Checking…' : editing ? 'Save' : 'Add project'}

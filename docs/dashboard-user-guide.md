@@ -100,6 +100,18 @@ Operators can act on tasks:
 Viewers see the board read-only; write affordances are hidden, and any server
 `403` is surfaced clearly.
 
+## Projects (Admin)
+
+To **add** one, enter a folder on the computer that Wyrtloom runs on and press *Look at it*. Each plugin that is on says what it could do, and the best fit is selected:
+
+- **Git** for code. A folder without Git can be made a repository; the page lists what would be left out, such as `.env`.
+- **Plain folders** for notes and documents. Turn the plugin on in Settings first, and name the folders it may use.
+
+Check the numbers of files shown: what is not left out can be sent to the model's provider.
+
+- **Take over** copies merged work into a plain folder, after showing the changes. Files you changed since are left alone and named. With Git you take the work from `wyrtloom/main` yourself.
+- **A project that cannot be used** is marked as off with the reason. Press *Try again* once it is fixed.
+
 ## Config file (Admin)
 
 For what the Settings page does not cover. The Config view shows a structured, read-only summary of the security policy
@@ -117,6 +129,7 @@ All settings of Wyrtloom and its plugins, with what each one does. Everyone can 
 - **Saving** affects only that group. If it gives a plugin new permissions or is risky, the page lists what it will do and asks first.
 - **Plugins** can be turned on and off. *About this plugin* says what it may do, and why it cannot be changed here if so.
 - **Changes apply after a restart** of Wyrtloom. A notice stays until then.
+- **Models for cards:** enter a provider's address, pick one of its models, and give it a name that cards can choose.
 - Keys are not shown or entered here, only whether they are set.
 
 To use checks: turn them on here, restart, then press **Prepare checks** for each Python project on the Projects page.

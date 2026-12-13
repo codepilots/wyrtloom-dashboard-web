@@ -32,16 +32,13 @@ export function SettingsForm({
         onSave(changes);
       }}
     >
-      {fields.map((field) => (
-        <Setting
-          key={field.key}
-          id={`${id}-${field.key}`}
-          field={field}
-          value={field.key in edits ? edits[field.key] : values[field.key]}
-          editable={editable}
-          onChange={(value) => setEdits({ ...edits, [field.key]: value })}
-        />
-      ))}
+      <SettingFields
+        id={id}
+        schema={schema}
+        values={{ ...values, ...edits }}
+        editable={editable}
+        onChange={(key, value) => setEdits({ ...edits, [key]: value })}
+      />
       {canSave && (
         <div className="row">
           <button type="submit" disabled={busy || Object.keys(changes).length === 0}>
@@ -56,6 +53,32 @@ export function SettingsForm({
       )}
     </form>
   );
+}
+
+// The fields alone, for use in another form.
+export function SettingFields({
+  id,
+  schema,
+  values,
+  editable,
+  onChange,
+}: {
+  id: string;
+  schema: SettingsSchema;
+  values: Values;
+  editable: boolean;
+  onChange: (key: string, value: unknown) => void;
+}) {
+  return fieldsOf(schema).map((field) => (
+    <Setting
+      key={field.key}
+      id={`${id}-${field.key}`}
+      field={field}
+      value={values[field.key]}
+      editable={editable}
+      onChange={(value) => onChange(field.key, value)}
+    />
+  ));
 }
 
 function Setting({

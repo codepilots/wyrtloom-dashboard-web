@@ -84,6 +84,8 @@ export interface ProviderInfo {
 export interface WorkspaceResponse {
   // Whether projects can be prepared for checks. Absent on older servers.
   can_prepare?: boolean;
+  // Whether plugins say what they can do with a folder. Absent on older servers.
+  offers?: boolean;
   enabled: boolean;
   // Turned on in the config, but not yet by the running server.
   restart_needed: boolean;
@@ -100,6 +102,36 @@ export interface ProjectInfo extends Project {
   active: boolean; // Whether the running server knows it.
   open_cards: number;
   in_use: boolean; // A card has work under way, so it cannot be changed.
+  // Absent on older servers, which only know Git.
+  workspace?: string | null; // The title of the plugin that looks after it.
+  settings?: Values;
+  schema?: SettingsSchema | null;
+  off?: string | null; // Why it cannot be used.
+  waiting?: number; // Files of merged work that are not in the folder yet.
+}
+
+// What a plugin could do with a folder. The texts may quote names of files.
+export interface Offer {
+  plugin: string;
+  title: string;
+  fit: 'no' | 'possible' | 'best';
+  says: string;
+  will: string[]; // To be agreed to, word for word.
+  settings: Values;
+  schema: SettingsSchema;
+}
+
+export interface ChosenProject {
+  name: string;
+  source: string;
+  workspace: string;
+  settings: Values;
+  agreed: string[];
+}
+
+export interface TakenOver {
+  done: string[];
+  left: string[]; // Those that were changed in the folder meanwhile.
 }
 
 export interface Work {
@@ -259,6 +291,7 @@ export type Values = Record<string, unknown>;
 // The part of JSON Schema that describes one setting. `x-secret` names the environment
 // variable that holds it; its value is then only whether it is set.
 export interface FieldSchema {
+  default?: unknown;
   type?: string;
   title?: string;
   description?: string;
@@ -329,6 +362,8 @@ export interface SettingsResponse {
   plugins: PluginSettings[];
   // What the core itself publishes. Missing from an older server.
   publishes?: TopicInfo[];
+  // Models that cards can choose. Missing from an older server.
+  choices?: ModelChoice[];
   restart_needed: boolean;
 }
 
@@ -336,7 +371,25 @@ export interface SettingsResponse {
 export interface SettingsChange {
   sections?: Record<string, Values>;
   plugins?: Record<string, { enabled?: boolean; settings?: Values; listens?: Record<string, Listening> }>;
+  add_choices?: ModelChoice[];
+  drop_choices?: string[];
   agreed?: string[];
+}
+
+export interface ModelChoice {
+  id: string; // What cards show.
+  provider: string;
+  address: string;
+  model: string;
+  context_tokens: number;
+}
+
+// What one provider has at an address. The texts are from whatever answered there.
+export interface ModelsOffered {
+  provider: string;
+  title: string;
+  models: { id: string; description: string | null; context_tokens: number | null }[];
+  why: string | null; // Why there are none.
 }
 
 // GET /api/tasks/:id/calls: one call to the model.
