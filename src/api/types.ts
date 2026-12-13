@@ -118,6 +118,27 @@ export interface SkillDetailResponse {
   history: { at: string; by: string; what: string; version: string | null; before: string | null }[];
 }
 
+export interface RunCounts {
+  good: number;
+  mixed: number;
+  bad: number;
+  unknown: number;
+}
+
+// GET /api/skills/:name/record. How cards went whose agent had the skill.
+export interface SkillRunsResponse {
+  record: {
+    versions: { checksum: string; runs: RunCounts }[];
+    passed_over: number; // Agents that were shown it and did not open it.
+    without: RunCounts; // Runs without any skill.
+  };
+  runs: {
+    title: string | null;
+    judgement: keyof RunCounts;
+    run: { card: string; project: string | null; ending: string; at: string; given: UsedSkill[]; opened: UsedSkill[] };
+  }[];
+}
+
 export interface FoundSkill {
   path: string;
   name: string;

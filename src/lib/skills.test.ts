@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SkillInfo } from '../api/types';
-import { changedLines, choosable, fitText, hasOwnSkills, needText, stateText, toggled } from './skills';
+import { changedLines, choiceText, choosable, countsText, endingText, fitText, hasOwnSkills, needText, stateText, toggled } from './skills';
 
 const skill = (more: Partial<SkillInfo>): SkillInfo => ({
   name: 'a',
@@ -34,6 +34,20 @@ describe('skills', () => {
     expect(toggled(null, 'a')).toEqual(['a']);
     expect(toggled(['a'], 'b')).toEqual(['a', 'b']);
     expect(toggled(['a'], 'a')).toBeNull();
+  });
+
+  it('tells nobody chose from none', () => {
+    expect(choiceText(null)).toContain('may look');
+    expect(choiceText([])).toBe('Skills: none');
+    expect(choiceText(['a', 'b'])).toBe('Skills: a, b');
+    expect(toggled([], 'a')).toEqual(['a']);
+  });
+
+  it('says how runs went', () => {
+    expect(countsText({ good: 2, mixed: 0, bad: 1, unknown: 0 })).toBe('2 good, 1 bad');
+    expect(countsText({ good: 0, mixed: 0, bad: 0, unknown: 0 })).toBe('none yet');
+    expect(endingText('merged')).toBe('merged');
+    expect(endingText('later')).toBe('later');
   });
 
   it('tells what is stated from what is only found', () => {

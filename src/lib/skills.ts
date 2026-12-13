@@ -1,4 +1,4 @@
-import type { ProviderInfo, SkillInfo, SkillNeed, SkillVersion } from '../api/types';
+import type { ProviderInfo, RunCounts, SkillInfo, SkillNeed, SkillVersion } from '../api/types';
 import type { DiffLine } from './diff';
 
 // The server's limit for one card.
@@ -61,6 +61,35 @@ export function toggled(chosen: string[] | null, name: string): string[] | null 
 export function hasOwnSkills(providers: ProviderInfo[], id: string | null): boolean {
   return providers.find((p) => p.id === id)?.own_skills ?? false;
 }
+
+export function choiceText(chosen: string[] | null): string {
+  if (chosen === null) return 'Skills: the agent may look for one';
+  return chosen.length ? `Skills: ${chosen.join(', ')}` : 'Skills: none';
+}
+
+// In words, such as "2 good, 1 bad".
+export function countsText(c: RunCounts): string {
+  const parts = [
+    [c.good, 'good'],
+    [c.mixed, 'with help'],
+    [c.bad, 'bad'],
+    [c.unknown, 'not judged'],
+  ] as const;
+  const told = parts.filter(([n]) => n > 0).map(([n, what]) => `${n} ${what}`);
+  return told.length ? told.join(', ') : 'none yet';
+}
+
+const ENDINGS: Record<string, string> = {
+  merged: 'merged',
+  merged_despite: 'merged against advice',
+  finished: 'done, with nothing to merge',
+  skipped: 'skipped',
+  rejected: 'changes thrown away',
+  anew: 'started over',
+  broken: 'started over without an answer to judge',
+};
+
+export const endingText = (ending: string) => ENDINGS[ending] ?? ending;
 
 export const shortSum = (checksum: string) => checksum.slice(0, 8);
 

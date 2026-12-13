@@ -3,7 +3,7 @@ import * as api from '../api/endpoints';
 import type { SkillVersion } from '../api/types';
 import { useToken } from '../auth/session-context';
 import { errorMessage } from '../lib/errors';
-import { changedLines, needText, shortSum, versionTitle } from '../lib/skills';
+import { changedLines, countsText, endingText, needText, shortSum, versionTitle } from '../lib/skills';
 import { useAsyncLoad } from '../lib/useAsyncLoad';
 import { Banner } from './Banner';
 
@@ -101,6 +101,8 @@ export function SkillDetail({
         onRefuse={() => void run(() => api.refuseSkill(token, name, shown.checksum))}
       />
 
+      <Runs name={name} current={skill.current} />
+
       <h4>History</h4>
       <ol className="history">
         {history.map((h, i) => (
@@ -121,6 +123,51 @@ export function SkillDetail({
         ))}
       </ol>
     </section>
+  );
+}
+
+// How cards went with it. An older server keeps no record, and then nothing is shown.
+function Runs({ name, current }: { name: string; current: string | null }) {
+  const token = useToken();
+  const { data } = useAsyncLoad(() => api.getSkillRecord(token, name), [token, name]);
+  if (!data) return null;
+  const { record, runs } = data;
+  return (
+    <>
+      <h4>How cards went</h4>
+      {record.versions.length === 0 ? (
+        <p className="muted">No card with it has ended yet.</p>
+      ) : (
+        <ul className="plain-list">
+          {record.versions.map((v) => (
+            <li key={v.checksum}>
+              <span className="mono">{shortSum(v.checksum)}</span>
+              {v.checksum === current && ' (in use)'}: {countsText(v.runs)}
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="muted">
+        Without any skill: {countsText(record.without)}.
+        {record.passed_over > 0 && ` Shown to an agent but not opened: ${record.passed_over}.`} Other things differ between
+        cards too, so a few of them prove little.
+      </p>
+      {runs.length > 0 && (
+        <details>
+          <summary>The last {runs.length === 1 ? 'card' : `${runs.length} cards`}</summary>
+          <ul className="plain-list">
+            {runs.map(({ title, run }, i) => (
+              <li key={i}>
+                {title ?? 'a card that is gone'}: {endingText(run.ending)}{' '}
+                <span className="muted">
+                  {run.opened.some((s) => s.name === name) ? 'found by the agent' : 'chosen by a person'}, {run.at.slice(0, 10)}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </>
   );
 }
 

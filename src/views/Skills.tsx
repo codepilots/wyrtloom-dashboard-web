@@ -59,7 +59,7 @@ export function Skills() {
     <div>
       <h2>Skills</h2>
       <p className="muted">
-        Advice for agents, in the Agent Skills format. You choose it on a card. A skill gives an agent no new powers, and none is
+        Advice for agents, in the Agent Skills format. You choose it on a card, or the agent finds it by itself. A skill gives an agent no new powers, and none is
         used before an Admin has accepted it. Its text is sent to the provider of the model.
       </p>
       <Banner kind="error" text={error} />

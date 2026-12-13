@@ -1,5 +1,5 @@
 import type { SkillInfo } from '../api/types';
-import { choosable, MAX_CHOSEN, toggled } from '../lib/skills';
+import { choiceText, choosable, MAX_CHOSEN, toggled } from '../lib/skills';
 
 // Choose skills for a card. Only worth showing if there are any.
 export function SkillSelect({
@@ -25,10 +25,20 @@ export function SkillSelect({
   const full = chosen.length >= MAX_CHOSEN;
   return (
     <details className="skill-select">
-      <summary>{chosen.length ? `Skills: ${chosen.join(', ')}` : 'Skills: none'}</summary>
+      <summary>{choiceText(value)}</summary>
       {own && <p className="muted">This agent has skills of its own, so it gets none from here.</p>}
       <fieldset disabled={disabled}>
-        <legend className="muted">At most {MAX_CHOSEN}. Fewer work better.</legend>
+        <legend className="muted">
+          At most {MAX_CHOSEN}. Fewer work better. If you tick nothing, an agent that works on files may look for one itself.
+        </legend>
+        <label className="check-line">
+          <input
+            type="checkbox"
+            checked={value !== null && value.length === 0}
+            onChange={(e) => onChange(e.target.checked ? [] : null)}
+          />
+          <span>No skills for this card</span>
+        </label>
         {offered.map((s) => (
           <label key={s.name} className="check-line" title={s.description}>
             <input

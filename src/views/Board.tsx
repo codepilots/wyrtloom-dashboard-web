@@ -298,6 +298,7 @@ export function Board() {
                         {t.provider && (
                           <span className="tag">{t.provider}</span>
                         )}
+                        {t.skills?.length === 0 && <span className="tag">no skills</span>}
                         {(t.skills ?? []).map((name) => (
                           <span className="tag" key={name}>
                             skill: {name}

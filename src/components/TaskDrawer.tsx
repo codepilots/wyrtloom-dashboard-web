@@ -140,7 +140,7 @@ export function TaskDrawer({
               </dd>
             </>
           )}
-          {(task.skills?.length || (canWrite && skills.length > 0)) && (
+          {(task.skills || (canWrite && skills.length > 0)) && (
             <>
               <dt>Skills</dt>
               <dd>
@@ -156,7 +156,7 @@ export function TaskDrawer({
                     }
                   />
                 ) : (
-                  task.skills?.join(', ')
+                  task.skills?.join(', ') || 'none'
                 )}
               </dd>
             </>

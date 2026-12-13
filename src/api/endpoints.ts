@@ -22,6 +22,7 @@ import type {
   SettingsChange,
   SettingsResponse,
   SkillDetailResponse,
+  SkillRunsResponse,
   SkillsResponse,
   TakenOver,
   Task,
@@ -109,6 +110,10 @@ export function getSkill(token: string, name: string): Promise<SkillDetailRespon
 export async function getSkillFiles(token: string, name: string, checksum: string): Promise<Record<string, string | null>> {
   const path = skillPath(name, `/versions/${encodeURIComponent(checksum)}`);
   return (await request<{ files: Record<string, string | null> }>(path, token)).files;
+}
+
+export function getSkillRecord(token: string, name: string): Promise<SkillRunsResponse> {
+  return request<SkillRunsResponse>(skillPath(name, '/record'), token);
 }
 
 // Skills in the folders on the server that the settings name.
