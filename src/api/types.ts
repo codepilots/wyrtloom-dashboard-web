@@ -69,6 +69,66 @@ export interface Task {
   // Which of the providers on offer runs it; null for the usual one. Absent from an
   // older server.
   provider?: string | null;
+  // The skills chosen for it; null if nobody has chosen. Absent from an older server.
+  skills?: string[] | null;
+}
+
+// GET /api/skills. All texts in a skill are someone else's.
+export interface SkillsResponse {
+  on: boolean; // Whether the server keeps skills at all.
+  skills: SkillInfo[];
+}
+
+export interface SkillNeed {
+  kind: string;
+  which: string[];
+  stated: boolean; // Whether the skill says so itself.
+}
+
+export interface SkillInfo {
+  name: string;
+  description: string;
+  tokens: number;
+  needs: SkillNeed[];
+  current: string | null; // The version that agents get.
+  waiting: string | null; // A newer one that waits for a yes.
+  on: boolean;
+  projects: string[]; // Empty: all.
+}
+
+export interface SkillVersion {
+  checksum: string;
+  standing: 'waiting' | 'accepted' | 'refused';
+  added: string;
+  by: string;
+  from: string;
+  description: string;
+  licence: string | null;
+  compatibility: string | null;
+  tokens: number;
+  files: { path: string; bytes: number }[];
+  needs: SkillNeed[];
+  signs: { path: string; line: number; what: string }[];
+  odd: string[];
+}
+
+export interface SkillDetailResponse {
+  skill: SkillInfo;
+  versions: SkillVersion[]; // Newest first, as is the history.
+  history: { at: string; by: string; what: string; version: string | null; before: string | null }[];
+}
+
+export interface FoundSkill {
+  path: string;
+  name: string;
+  description: string;
+  held: boolean;
+  problem: string | null;
+}
+
+export interface UsedSkill {
+  name: string;
+  checksum: string;
 }
 
 // GET /api/providers. The first is the usual one, which has no id.
@@ -78,6 +138,8 @@ export interface ProviderInfo {
   model: string;
   // Whether it is an agent that can run commands on the server.
   runs_commands: boolean;
+  // Whether it has skills of its own, and gets none. Absent on older servers.
+  own_skills?: boolean;
 }
 
 // GET /api/workspace: the projects, for Admins.

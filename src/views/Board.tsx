@@ -4,14 +4,17 @@ import { useToken, useSession } from '../auth/session-context';
 import { canWriteTasks } from '../auth/token';
 import { Banner } from '../components/Banner';
 import { ProviderSelect } from '../components/ProviderSelect';
+import { SkillSelect } from '../components/SkillSelect';
 import { TaskDrawer } from '../components/TaskDrawer';
 import { errorMessage } from '../lib/errors';
 import { parsePaths } from '../lib/paths';
 import { isRunPending } from '../lib/runStatus';
+import { hasOwnSkills } from '../lib/skills';
 import {
   TASK_STATES,
   type BoardResponse,
   type ProviderInfo,
+  type SkillInfo,
   type Task,
 } from '../api/types';
 
@@ -34,6 +37,8 @@ export function Board() {
   const [projects, setProjects] = useState<string[]>([]);
   const [providers, setProviders] = useState<ProviderInfo[]>([]);
   const [newProvider, setNewProvider] = useState<string | null>(null);
+  const [skills, setSkills] = useState<SkillInfo[]>([]);
+  const [newSkills, setNewSkills] = useState<string[] | null>(null);
   const [newProject, setNewProject] = useState('');
   const [newFiles, setNewFiles] = useState('');
   const [newReads, setNewReads] = useState('');
@@ -88,6 +93,10 @@ export function Board() {
       (found) => active && setProviders(found),
       () => undefined,
     );
+    api.getSkills(token).then(
+      (found) => active && setSkills(found.skills),
+      () => undefined,
+    );
     return () => {
       active = false;
     };
@@ -115,7 +124,9 @@ export function Board() {
         deps,
         work,
         newProvider ?? undefined,
+        newSkills ?? undefined,
       );
+      setNewSkills(null);
       setNewTitle('');
       setNewFiles('');
       setNewReads('');
@@ -193,6 +204,13 @@ export function Board() {
             providers={providers}
             value={newProvider}
             onChange={setNewProvider}
+          />
+          <SkillSelect
+            skills={skills}
+            project={newProject || null}
+            value={newSkills}
+            own={hasOwnSkills(providers, newProvider)}
+            onChange={setNewSkills}
           />
           {projects.length > 0 && (
             <select
@@ -280,6 +298,11 @@ export function Board() {
                         {t.provider && (
                           <span className="tag">{t.provider}</span>
                         )}
+                        {(t.skills ?? []).map((name) => (
+                          <span className="tag" key={name}>
+                            skill: {name}
+                          </span>
+                        ))}
                         {t.parent && <span className="tag">part</span>}
                         {t.depends_on.length > 0 && (
                           <span className="tag">
@@ -311,6 +334,7 @@ export function Board() {
           task={selected}
           board={Object.values(board?.columns ?? {}).flat()}
           providers={providers}
+          skills={skills}
           canWrite={canWrite}
           onOpen={(id) => void openTask(id)}
           onClose={() => setSelected(null)}

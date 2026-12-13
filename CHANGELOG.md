@@ -7,6 +7,7 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- A Skills page: take in, write, read, compare, accept and refuse skills, and go back to an earlier version. Cards have a choice of skills.
 - Settings scroll to a question, an error or what was saved, which could be out of sight.
 - *Find a model* searches all providers, with prices. Several providers of one model can be picked in order, with monthly limits.
 - Each model reply shows its provider.

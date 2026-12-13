@@ -11,6 +11,7 @@ import type {
   ChosenProject,
   ConfigResponse,
   ExecuteResponse,
+  FoundSkill,
   LoginResponse,
   LogsResponse,
   ModelCall,
@@ -20,9 +21,12 @@ import type {
   ProviderInfo,
   SettingsChange,
   SettingsResponse,
+  SkillDetailResponse,
+  SkillsResponse,
   TakenOver,
   Task,
   TaskState,
+  UsedSkill,
   Values,
   Work,
   WorkspaceResponse,
@@ -65,10 +69,11 @@ export function createTask(
   dependsOn: string[],
   work?: Work,
   provider?: string,
+  skills?: string[],
 ): Promise<{ id: string }> {
   return request<{ id: string }>('/tasks', token, {
     method: 'POST',
-    json: { title, depends_on: dependsOn, work, provider },
+    json: { title, depends_on: dependsOn, work, provider, skills },
   });
 }
 
@@ -88,6 +93,53 @@ export function chooseProvider(
     method: 'PUT',
     json: { provider },
   });
+}
+
+export function getSkills(token: string): Promise<SkillsResponse> {
+  return request<SkillsResponse>('/skills', token);
+}
+
+const skillPath = (name: string, rest = '') => `/skills/${encodeURIComponent(name)}${rest}`;
+
+export function getSkill(token: string, name: string): Promise<SkillDetailResponse> {
+  return request<SkillDetailResponse>(skillPath(name), token);
+}
+
+// Text by path; null for a file that is not text.
+export async function getSkillFiles(token: string, name: string, checksum: string): Promise<Record<string, string | null>> {
+  const path = skillPath(name, `/versions/${encodeURIComponent(checksum)}`);
+  return (await request<{ files: Record<string, string | null> }>(path, token)).files;
+}
+
+// Skills in the folders on the server that the settings name.
+export async function findSkills(token: string): Promise<FoundSkill[]> {
+  return (await request<{ found: FoundSkill[] }>('/skill-folders/look', token, { method: 'POST' })).found;
+}
+
+export function takeInSkill(token: string, path: string): Promise<UsedSkill> {
+  return request<UsedSkill>('/skill-folders/take-in', token, { method: 'POST', json: { path } });
+}
+
+export function writeSkill(token: string, text: string): Promise<UsedSkill> {
+  return request<UsedSkill>('/skills', token, { method: 'POST', json: { text } });
+}
+
+// `confirmed` says that the person has seen the lines to look at.
+export function acceptSkill(token: string, name: string, checksum: string, confirmed: boolean): Promise<unknown> {
+  return request(skillPath(name, '/accept'), token, { method: 'POST', json: { checksum, confirmed } });
+}
+
+export function refuseSkill(token: string, name: string, checksum: string): Promise<unknown> {
+  return request(skillPath(name, '/refuse'), token, { method: 'POST', json: { checksum } });
+}
+
+export function changeSkill(token: string, name: string, json: { on?: boolean; projects?: string[] }): Promise<unknown> {
+  return request(skillPath(name), token, { method: 'PATCH', json });
+}
+
+// null: nobody has chosen. Not while the card runs.
+export function chooseSkills(token: string, id: string, skills: string[] | null): Promise<unknown> {
+  return request(`/tasks/${encodeURIComponent(id)}/skills`, token, { method: 'PUT', json: { skills } });
 }
 
 // The projects whose files a card may work on. Empty if none are set up.

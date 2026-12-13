@@ -8,6 +8,7 @@ import { ChangesReview } from './ChangesReview';
 import { ContinueForm } from './ContinueForm';
 import { ModelReplies } from './ModelReplies';
 import { ProviderSelect } from './ProviderSelect';
+import { SkillSelect } from './SkillSelect';
 import { errorMessage } from '../lib/errors';
 import {
   canCancel,
@@ -16,10 +17,12 @@ import {
   hasOpenDependencies,
   runStatus,
 } from '../lib/runStatus';
+import { hasOwnSkills } from '../lib/skills';
 import {
   TASK_STATES,
   type Answer,
   type ProviderInfo,
+  type SkillInfo,
   type Task,
   type TaskState,
 } from '../api/types';
@@ -29,6 +32,7 @@ interface TaskDrawerProps {
   // Every card on the board, to name the related ones.
   board: Task[];
   providers: ProviderInfo[];
+  skills: SkillInfo[];
   canWrite: boolean;
   onOpen: (id: string) => void;
   onClose: () => void;
@@ -45,6 +49,7 @@ export function TaskDrawer({
   task,
   board,
   providers,
+  skills,
   canWrite,
   onOpen,
   onClose,
@@ -131,6 +136,27 @@ export function TaskDrawer({
                   />
                 ) : (
                   (task.provider ?? 'usual')
+                )}
+              </dd>
+            </>
+          )}
+          {(task.skills?.length || (canWrite && skills.length > 0)) && (
+            <>
+              <dt>Skills</dt>
+              <dd>
+                {canWrite ? (
+                  <SkillSelect
+                    skills={skills}
+                    project={task.work?.project ?? null}
+                    value={task.skills ?? null}
+                    own={hasOwnSkills(providers, task.provider ?? null)}
+                    disabled={busy || task.state === 'Running'}
+                    onChange={(names) =>
+                      void run(() => api.chooseSkills(token, task.id, names))
+                    }
+                  />
+                ) : (
+                  task.skills?.join(', ')
                 )}
               </dd>
             </>

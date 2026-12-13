@@ -23,6 +23,9 @@ export function Layout() {
           <NavLink to="/board" className={linkClass}>
             Board
           </NavLink>
+          <NavLink to="/skills" className={linkClass}>
+            Skills
+          </NavLink>
           <NavLink to="/settings" className={linkClass}>
             Settings
           </NavLink>

@@ -6,6 +6,7 @@ import { RequireAuth } from './components/RequireAuth';
 import { Login } from './views/Login';
 import { Board } from './views/Board';
 import { Settings } from './views/Settings';
+import { Skills } from './views/Skills';
 import { Config } from './views/Config';
 import { Projects } from './views/Projects';
 import { Logs } from './views/Logs';
@@ -27,6 +28,7 @@ export default function App() {
           >
             <Route path="/board" element={<Board />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/skills" element={<Skills />} />
             <Route
               path="/projects"
               element={
