@@ -129,7 +129,8 @@ All settings of Wyrtloom and its plugins, with what each one does. Everyone can 
 - **Saving** affects only that group. If it gives a plugin new permissions or is risky, the page lists what it will do and asks first.
 - **Plugins** can be turned on and off. *About this plugin* says what it may do, and why it cannot be changed here if so.
 - **Changes apply after a restart** of Wyrtloom. A notice stays until then.
-- **Models for cards:** enter a provider's address, pick one of its models, and give it a name that cards can choose.
+- **Models for cards:** choose *Find a model*, search by name, and tick a provider. Tick another one of the same model, and cards go on there when the first is used up. Each that costs money then needs a monthly limit. For a provider that
+  is not in use yet, enter its address.
 - Keys are not shown or entered here, only whether they are set.
 
 To use checks: turn them on here, restart, then press **Prepare checks** for each Python project on the Projects page.

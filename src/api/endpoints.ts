@@ -292,7 +292,8 @@ export function changeSettings(
 }
 
 // What each provider has at an address. The server connects to it.
-export async function getModelsAt(token: string, address: string): Promise<ModelsOffered[]> {
+// Without an address, what all providers have that are set up.
+export async function findModels(token: string, address?: string): Promise<ModelsOffered[]> {
   const json = { address };
   return (await request<{ offers: ModelsOffered[] }>('/providers/offers', token, { method: 'POST', json })).offers;
 }

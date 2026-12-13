@@ -382,18 +382,40 @@ export interface ModelChoice {
   address: string;
   model: string;
   context_tokens: number;
+  // Most US dollars to spend there in a calendar month.
+  limit_usd?: number;
+  // Where cards go on, in order, once there is no credit left or the limit is reached.
+  then?: Omit<ModelChoice, 'id' | 'then'>[];
+}
+
+export interface ModelInfo {
+  id: string;
+  description: string | null;
+  context_tokens: number | null;
+  price: Price | null;
+  // A subscription pays for it, up to its limits. Absent on older servers.
+  in_plan?: boolean;
+}
+
+// In US dollars for a million tokens. Longer requests than `more_above` cost more.
+export interface Price {
+  input: number;
+  output: number;
+  more_above: number | null;
 }
 
 // What one provider has at an address. The texts are from whatever answered there.
 export interface ModelsOffered {
   provider: string;
   title: string;
-  models: { id: string; description: string | null; context_tokens: number | null }[];
+  address: string;
+  models: ModelInfo[];
   why: string | null; // Why there are none.
 }
 
 // GET /api/tasks/:id/calls: one call to the model.
 export interface ModelCall {
+  provider: string;
   model: string;
   at: string;
   usage: { input_tokens: number; output_tokens: number };

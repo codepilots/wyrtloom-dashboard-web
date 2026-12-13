@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- *Find a model* searches all providers, with prices. Several providers of one model can be picked in order, with monthly limits.
+- Each model reply shows its provider.
 - Adding a project shows what each plugin could do with the folder, and what it would change, before you choose.
 - Merged work in a plain folder is shown and taken over from the Projects page.
 - A project that is switched off shows the reason, with *Try again*.

@@ -53,7 +53,8 @@ export function ModelReplies({
           <summary>
             Reply {i + 1}{' '}
             <span className="muted">
-              {new Date(call.at).toLocaleString()} · {call.model} ·{' '}
+              {new Date(call.at).toLocaleString()} · {call.model} at{' '}
+              {call.provider} ·{' '}
               {call.usage.output_tokens} tokens
             </span>
             {call.tools && (
