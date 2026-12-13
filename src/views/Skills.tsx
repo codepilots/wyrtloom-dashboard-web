@@ -5,6 +5,7 @@ import type { FoundSkill } from '../api/types';
 import { useSession, useToken } from '../auth/session-context';
 import { isAdmin } from '../auth/token';
 import { Banner } from '../components/Banner';
+import { SkillChecks } from '../components/SkillChecks';
 import { SkillDetail } from '../components/SkillDetail';
 import { errorMessage } from '../lib/errors';
 import { fitText, stateText } from '../lib/skills';
@@ -21,6 +22,8 @@ export function Skills() {
   const token = useToken();
   const { roles } = useSession();
   const admin = isAdmin(roles);
+  // An older server has none, and Viewers may not see them.
+  const { data: checks, reload: lookAgain } = useAsyncLoad(() => api.getSkillChecks(token).catch(() => null), [token]);
   const { data, error, loading, reload } = useAsyncLoad(
     () =>
       api.getSkills(token).catch((e) => {
@@ -28,7 +31,7 @@ export function Skills() {
         if (e instanceof ApiError && e.status === 404) return { on: false, skills: [] };
         throw e;
       }),
-    [token],
+    [token, checks?.done],
   );
   const { data: projects } = useAsyncLoad(() => api.getProjects(token), [token]);
   const [open, setOpen] = useState<string | null>(null);
@@ -48,6 +51,7 @@ export function Skills() {
     } finally {
       setBusy(false);
       await reload();
+      void lookAgain();
     }
   }
 
@@ -60,7 +64,7 @@ export function Skills() {
       <h2>Skills</h2>
       <p className="muted">
         Advice for agents, in the Agent Skills format. You choose it on a card, or the agent finds it by itself. A skill gives an agent no new powers, and none is
-        used before an Admin has accepted it. Its text is sent to the provider of the model.
+        used before it was accepted, by an Admin or by a check if an Admin chose that. Its text is sent to the provider of the model.
       </p>
       <Banner kind="error" text={error} />
       <Banner kind="error" text={failed} />
@@ -78,6 +82,14 @@ export function Skills() {
             {text === null ? 'Write one' : 'Close'}
           </button>
         </div>
+      )}
+
+      {data?.on && checks?.on && (
+        <SkillChecks
+          checks={checks}
+          admin={admin}
+          onChanged={() => void lookAgain()}
+        />
       )}
 
       {text !== null && (
@@ -143,7 +155,7 @@ export function Skills() {
       )}
 
       {open && (
-        <SkillDetail key={open} name={open} admin={admin} projects={projects ?? []} onChanged={() => void reload()} />
+        <SkillDetail key={open} name={open} admin={admin} projects={projects ?? []} checked={checks?.on ? checks.done : null} onChanged={() => void reload()} />
       )}
 
       {data && data.skills.length > 0 && (

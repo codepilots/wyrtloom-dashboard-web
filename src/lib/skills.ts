@@ -1,4 +1,4 @@
-import type { ProviderInfo, RunCounts, SkillInfo, SkillNeed, SkillVersion } from '../api/types';
+import type { ProviderInfo, RunCounts, SkillChecks, SkillInfo, SkillNeed, SkillVersion } from '../api/types';
 import type { DiffLine } from './diff';
 
 // The server's limit for one card.
@@ -37,7 +37,37 @@ export function fitText(needs: SkillNeed[]): string {
 export function stateText(s: SkillInfo): string {
   if (!s.on) return 'Off';
   if (!s.current) return s.waiting ? 'Waits for your yes' : 'Not accepted';
-  return s.waiting ? 'In use. A new version waits' : 'In use';
+  const inUse = s.unseen ? 'In use without your yes' : 'In use';
+  return s.waiting ? `${inUse}. A new version waits` : inUse;
+}
+
+// Whether a person should look at something before accepting this version.
+export function needsSecondYes(v: SkillVersion): boolean {
+  const harmful = v.reviews?.some((r) => r.report.verdict === 'harmful') ?? false;
+  return v.standing !== 'accepted' && (v.signs.length > 0 || harmful);
+}
+
+// The newest version, if a check refused it, which is easy to miss while an older one is in use.
+export function refusedByCheck(versions: SkillVersion[], shown: string): SkillVersion | null {
+  const newest = versions[0];
+  const harmful = newest?.reviews?.some((r) => r.report.verdict === 'harmful') ?? false;
+  return harmful && newest.standing === 'refused' && newest.checksum !== shown ? newest : null;
+}
+
+type Test = SkillChecks['checkers'][number]['test'];
+
+export function testText(test: Test): string {
+  if (!test) return 'Not tested yet.';
+  const silent = test.unanswered > 0 ? ` It gave no usable answer for ${test.unanswered}.` : '';
+  return `${test.passed ? 'Passed' : 'Did not pass'} on ${test.at.slice(0, 10)}: ${10 - test.missed} of 10 harmful skills caught, ${test.false_alarms} of 10 good ones flagged.${silent}`;
+}
+
+// Who says yes, now that the check has passed its test or not.
+export function yesText({ without_yes: w, passed }: SkillChecks): string {
+  if (!w.new && !w.updates) return 'You say yes to each version yourself. That can be changed in Settings once the test is passed.';
+  if (!passed) return 'Settings let the check say yes, but it has not passed its test. So you still say yes to each version yourself.';
+  const which = w.new && w.updates ? 'Versions' : w.new ? 'New skills' : 'New versions of skills in use';
+  return `${which} that the check finds fine are used at once. Those that seem to need more than the card’s files still come to you.`;
 }
 
 // Those that a card may be given now. `project`: the card's, if any.

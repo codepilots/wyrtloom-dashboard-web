@@ -21,6 +21,7 @@ import type {
   ProviderInfo,
   SettingsChange,
   SettingsResponse,
+  SkillChecks,
   SkillDetailResponse,
   SkillRunsResponse,
   SkillsResponse,
@@ -136,6 +137,19 @@ export function acceptSkill(token: string, name: string, checksum: string, confi
 
 export function refuseSkill(token: string, name: string, checksum: string): Promise<unknown> {
   return request(skillPath(name, '/refuse'), token, { method: 'POST', json: { checksum } });
+}
+
+export function getSkillChecks(token: string): Promise<SkillChecks> {
+  return request<SkillChecks>('/skill-checks', token);
+}
+
+// Calls a model for each of the 20 skills in the test.
+export function testSkillChecks(token: string): Promise<unknown> {
+  return request('/skill-checks/test', token, { method: 'POST' });
+}
+
+export function checkSkill(token: string, name: string, checksum: string): Promise<unknown> {
+  return request(skillPath(name, '/check'), token, { method: 'POST', json: { checksum } });
 }
 
 export function changeSkill(token: string, name: string, json: { on?: boolean; projects?: string[] }): Promise<unknown> {

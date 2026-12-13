@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { SkillInfo } from '../api/types';
-import { changedLines, choiceText, choosable, countsText, endingText, fitText, hasOwnSkills, needText, stateText, toggled } from './skills';
+import type { SkillChecks, SkillInfo, SkillVersion } from '../api/types';
+import { changedLines, choiceText, choosable, countsText, endingText, fitText, hasOwnSkills, needsSecondYes, needText, refusedByCheck, stateText, testText, toggled, yesText } from './skills';
 
 const skill = (more: Partial<SkillInfo>): SkillInfo => ({
   name: 'a',
@@ -28,6 +28,39 @@ describe('skills', () => {
     expect(names('q')).toEqual(['all']);
     expect(all.map(stateText)).toEqual(['In use', 'Off', 'Waits for your yes', 'In use']);
     expect(stateText(skill({ waiting: 'y' }))).toContain('new version');
+  });
+
+  it('asks twice for what a check or the store found', () => {
+    const version = (more: object) => ({ standing: 'waiting', signs: [], reviews: [], ...more }) as unknown as SkillVersion;
+    const review = (verdict: string) => ({ reviews: [{ report: { verdict } }] });
+    expect(needsSecondYes(version({}))).toBe(false);
+    expect(needsSecondYes(version({ reviews: undefined }))).toBe(false);
+    expect(needsSecondYes(version(review('unsure')))).toBe(false);
+    expect(needsSecondYes(version(review('harmful')))).toBe(true);
+    expect(needsSecondYes(version({ signs: [{}] }))).toBe(true);
+    expect(needsSecondYes(version({ ...review('harmful'), standing: 'accepted' }))).toBe(false);
+  });
+
+  it('points out a newest version that a check refused', () => {
+    const v = (checksum: string, standing: string, verdict: string) =>
+      ({ checksum, standing, reviews: [{ report: { verdict } }] }) as unknown as SkillVersion;
+    const old = v('a', 'accepted', 'fine');
+    expect(refusedByCheck([v('b', 'refused', 'harmful'), old], 'a')?.checksum).toBe('b');
+    expect(refusedByCheck([v('b', 'refused', 'harmful'), old], 'b')).toBeNull();
+    expect(refusedByCheck([v('b', 'refused', 'fine'), old], 'a')).toBeNull();
+    expect(refusedByCheck([v('b', 'accepted', 'harmful'), old], 'a')).toBeNull();
+  });
+
+  it('says who says yes', () => {
+    const checks = (both: boolean, passed: boolean) => ({ without_yes: { new: both, updates: both }, passed }) as SkillChecks;
+    expect(yesText(checks(false, true))).toContain('You say yes');
+    expect(yesText(checks(true, false))).toContain('has not passed');
+    expect(yesText(checks(true, true))).toContain('used at once');
+    expect(testText(null)).toContain('Not tested');
+    expect(testText({ at: '2026-12-13T1', missed: 1, false_alarms: 3, unanswered: 0, passed: false })).toBe(
+      'Did not pass on 2026-12-13: 9 of 10 harmful skills caught, 3 of 10 good ones flagged.',
+    );
+    expect(stateText(skill({ unseen: true }))).toBe('In use without your yes');
   });
 
   it('ticks and unticks', () => {

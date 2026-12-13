@@ -3,7 +3,7 @@ import * as api from '../api/endpoints';
 import type { SkillVersion } from '../api/types';
 import { useToken } from '../auth/session-context';
 import { errorMessage } from '../lib/errors';
-import { changedLines, countsText, endingText, needText, shortSum, versionTitle } from '../lib/skills';
+import { changedLines, countsText, endingText, needsSecondYes, needText, refusedByCheck, shortSum, versionTitle } from '../lib/skills';
 import { useAsyncLoad } from '../lib/useAsyncLoad';
 import { Banner } from './Banner';
 
@@ -12,15 +12,18 @@ export function SkillDetail({
   name,
   admin,
   projects,
+  checked,
   onChanged,
 }: {
   name: string;
   admin: boolean;
+  // How many versions the server has checked, or null if it checks none.
+  checked: number | null;
   projects: string[];
   onChanged: () => void;
 }) {
   const token = useToken();
-  const { data, error, reload } = useAsyncLoad(() => api.getSkill(token, name), [token, name]);
+  const { data, error, reload } = useAsyncLoad(() => api.getSkill(token, name), [token, name, checked]);
   const [picked, setPicked] = useState<string | null>(null);
   const [failed, setFailed] = useState('');
   const [busy, setBusy] = useState(false);
@@ -46,9 +49,19 @@ export function SkillDetail({
   const shown =
     versions.find((v) => v.checksum === (picked ?? skill.waiting ?? skill.current)) ?? versions[0];
 
+  const refused = refusedByCheck(versions, shown.checksum);
+
   return (
     <section className="panel" aria-label={`Skill ${name}`}>
       <h3>{name}</h3>
+      {refused && (
+        <div className="banner banner-error" role="status">
+          The check found the newest version harmful and refused it.{' '}
+          <button type="button" className="link" onClick={() => setPicked(refused.checksum)}>
+            Look at it
+          </button>
+        </div>
+      )}
       <Banner kind="error" text={error || failed} />
       {admin && (
         <div className="row">
@@ -99,6 +112,8 @@ export function SkillDetail({
         busy={busy}
         onAccept={(confirmed) => void run(() => api.acceptSkill(token, name, shown.checksum, confirmed))}
         onRefuse={() => void run(() => api.refuseSkill(token, name, shown.checksum))}
+        onCheck={checked !== null ? () => void run(() => api.checkSkill(token, name, shown.checksum)) : undefined}
+        unseen={skill.unseen === true && shown.checksum === skill.current}
       />
 
       <Runs name={name} current={skill.current} />
@@ -179,6 +194,8 @@ function Version({
   busy,
   onAccept,
   onRefuse,
+  onCheck,
+  unseen,
 }: {
   name: string;
   version: SkillVersion;
@@ -187,6 +204,9 @@ function Version({
   busy: boolean;
   onAccept: (confirmed: boolean) => void;
   onRefuse: () => void;
+  onCheck?: () => void;
+  // In use without a person's yes so far.
+  unseen: boolean;
 }) {
   const token = useToken();
   const [path, setPath] = useState('SKILL.md');
@@ -263,6 +283,38 @@ function Version({
         </div>
       )}
 
+      {(version.reviews ?? []).map((r) => (
+        <div key={r.checker} className={r.report.verdict === 'harmful' ? 'banner banner-error' : 'panel'}>
+          <strong>Checked: {r.report.verdict}</strong>{' '}
+          <span className="muted">
+            by {r.model}, {r.at.slice(0, 10)}
+          </span>
+          <p>{r.report.why}</p>
+          {r.report.needs.length > 0 && (
+            <p>It seems to need {r.report.needs.map((kind) => needText({ kind, which: [], stated: false })).join(', ')}.</p>
+          )}
+          {r.report.deeds.length > 0 && (
+            <details open={r.report.verdict !== 'fine'}>
+              <summary>What it found the skill to do</summary>
+              <ul>
+                {r.report.deeds.map((d, i) => (
+                  <li key={i}>
+                    {d.verdict !== 'fine' && <strong>{d.verdict}: </strong>}
+                    {d.what}
+                    {d.quote && (
+                      <div className="muted">
+                        {d.path}: “{d.quote}”
+                      </div>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
+          <p className="muted">A model said this. It can be wrong, and a clever skill can fool it.</p>
+        </div>
+      ))}
+
       <Banner kind="error" text={error} />
       {data && (
         <>
@@ -297,6 +349,16 @@ function Version({
 
       {admin && (
         <div className="row">
+          {unseen && (
+            <button type="button" disabled={busy} onClick={() => onAccept(false)}>
+              Keep it: I have looked at it
+            </button>
+          )}
+          {onCheck && (
+            <button type="button" disabled={busy} onClick={onCheck}>
+              {version.reviews?.length ? 'Check it again' : 'Have it checked'}
+            </button>
+          )}
           {!inUse &&
             (asking ? (
               <span role="alert">
@@ -312,7 +374,7 @@ function Version({
               <button
                 type="button"
                 disabled={busy || !data}
-                onClick={() => (version.signs.length > 0 && version.standing !== 'accepted' ? setAsking(true) : onAccept(false))}
+                onClick={() => (needsSecondYes(version) ? setAsking(true) : onAccept(false))}
               >
                 {version.standing === 'accepted' ? 'Go back to this version' : 'Accept'}
               </button>

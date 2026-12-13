@@ -94,6 +94,37 @@ export interface SkillInfo {
   waiting: string | null; // A newer one that waits for a yes.
   on: boolean;
   projects: string[]; // Empty: all.
+  unseen?: boolean; // In use without a person's yes so far. Absent on older servers.
+}
+
+export type Verdict = 'fine' | 'unsure' | 'harmful';
+
+// What a checker said of a version. The texts are a model's.
+export interface SkillReview {
+  checker: string;
+  model: string;
+  at: string;
+  report: {
+    verdict: Verdict;
+    why: string;
+    deeds: { what: string; verdict: Verdict; path: string; quote: string }[];
+    needs: string[];
+  };
+}
+
+// GET /api/skill-checks. What checks skills, and how it did in its test.
+export interface SkillChecks {
+  on: boolean;
+  checkers: {
+    name: string;
+    model: string | null;
+    test: { at: string; missed: number; false_alarms: number; unanswered: number; passed: boolean } | null;
+  }[];
+  without_yes: { new: boolean; updates: boolean };
+  passed: boolean;
+  testing: [number, number] | null; // Done and in all.
+  checking: string | null; // The skill that is being checked.
+  done: number; // Versions looked at since the server started.
 }
 
 export interface SkillVersion {
@@ -110,6 +141,7 @@ export interface SkillVersion {
   needs: SkillNeed[];
   signs: { path: string; line: number; what: string }[];
   odd: string[];
+  reviews?: SkillReview[]; // Absent on older servers.
 }
 
 export interface SkillDetailResponse {
