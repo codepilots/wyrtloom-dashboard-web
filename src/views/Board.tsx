@@ -3,11 +3,17 @@ import * as api from '../api/endpoints';
 import { useToken, useSession } from '../auth/session-context';
 import { canWriteTasks } from '../auth/token';
 import { Banner } from '../components/Banner';
+import { ProviderSelect } from '../components/ProviderSelect';
 import { TaskDrawer } from '../components/TaskDrawer';
 import { errorMessage } from '../lib/errors';
 import { parsePaths } from '../lib/paths';
 import { isRunPending } from '../lib/runStatus';
-import { TASK_STATES, type BoardResponse, type Task } from '../api/types';
+import {
+  TASK_STATES,
+  type BoardResponse,
+  type ProviderInfo,
+  type Task,
+} from '../api/types';
 
 // How often to look again while the open task is queued or running.
 const RUN_POLL_MS = 2000;
@@ -26,6 +32,8 @@ export function Board() {
   const [newTitle, setNewTitle] = useState('');
   const [newDeps, setNewDeps] = useState('');
   const [projects, setProjects] = useState<string[]>([]);
+  const [providers, setProviders] = useState<ProviderInfo[]>([]);
+  const [newProvider, setNewProvider] = useState<string | null>(null);
   const [newProject, setNewProject] = useState('');
   const [newFiles, setNewFiles] = useState('');
   const [newReads, setNewReads] = useState('');
@@ -68,11 +76,16 @@ export function Board() {
     };
   }, [token]);
 
-  // Without projects, or with a server that predates them, the form leaves them out.
+  // Without projects or providers to choose from, or with a server that predates them,
+  // the form leaves them out.
   useEffect(() => {
     let active = true;
     api.getProjects(token).then(
       (names) => active && setProjects(names),
+      () => undefined,
+    );
+    api.getProviders(token).then(
+      (found) => active && setProviders(found),
       () => undefined,
     );
     return () => {
@@ -96,7 +109,13 @@ export function Board() {
             reads: parsePaths(newReads),
           }
         : undefined;
-      await api.createTask(token, newTitle.trim(), deps, work);
+      await api.createTask(
+        token,
+        newTitle.trim(),
+        deps,
+        work,
+        newProvider ?? undefined,
+      );
       setNewTitle('');
       setNewFiles('');
       setNewReads('');
@@ -169,6 +188,11 @@ export function Board() {
             placeholder="depends_on (comma-separated task IDs)"
             value={newDeps}
             onChange={(e) => setNewDeps(e.target.value)}
+          />
+          <ProviderSelect
+            providers={providers}
+            value={newProvider}
+            onChange={setNewProvider}
           />
           {projects.length > 0 && (
             <select
@@ -253,6 +277,9 @@ export function Board() {
                         {t.work && (
                           <span className="tag">{t.work.project}</span>
                         )}
+                        {t.provider && (
+                          <span className="tag">{t.provider}</span>
+                        )}
                         {t.parent && <span className="tag">part</span>}
                         {t.depends_on.length > 0 && (
                           <span className="tag">
@@ -283,6 +310,7 @@ export function Board() {
           key={selected.id}
           task={selected}
           board={Object.values(board?.columns ?? {}).flat()}
+          providers={providers}
           canWrite={canWrite}
           onOpen={(id) => void openTask(id)}
           onClose={() => setSelected(null)}

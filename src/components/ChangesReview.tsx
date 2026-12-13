@@ -3,10 +3,11 @@ import * as api from '../api/endpoints';
 import type { Answer, ChangesResponse, Question } from '../api/types';
 import { useToken } from '../auth/session-context';
 import { diffLines } from '../lib/diff';
-import { isAlarming, needsConfirmation, VERDICTS } from '../lib/check';
+import { holds } from '../lib/check';
 import { errorMessage } from '../lib/errors';
 import { Banner } from './Banner';
 import { CheckResult } from './CheckResult';
+import { PluginAnswers } from './PluginAnswers';
 
 interface ChangesReviewProps {
   taskId: string;
@@ -33,7 +34,8 @@ export function ChangesReview({
   const [text, setText] = useState('');
   const [asking, setAsking] = useState(false);
   const check = question.changes?.check;
-  const harmful = check?.inspected.some(isAlarming);
+  const answers = question.changes?.answers;
+  const held = holds(check, answers);
 
   useEffect(() => {
     let active = true;
@@ -59,6 +61,7 @@ export function ChangesReview({
         {question.changes?.result || '(nothing)'}
       </blockquote>
       {check && <CheckResult check={check} />}
+      <PluginAnswers answers={answers} />
       {!changes && !error && <p className="muted">Loading the changes…</p>}
       {changes && (
         <>
@@ -92,14 +95,10 @@ export function ChangesReview({
             Merging puts it on the branch wyrtloom/main, not on your own
             branches.
           </p>
-          {asking && check ? (
+          {asking ? (
             <div role="alert">
               <p>
-                <strong>
-                  {harmful
-                    ? 'This may hold harmful code: see above.'
-                    : `The check says: ${VERDICTS[check.verdict].label}.`}
-                </strong>{' '}
+                <strong>{held.join(' ')}</strong>{' '}
                 Merge it all the same?
               </p>
               <button type="button" onClick={() => onMerge(true)}>
@@ -113,9 +112,7 @@ export function ChangesReview({
             <button
               type="button"
               disabled={!changes}
-              onClick={() =>
-                needsConfirmation(check) ? setAsking(true) : onMerge(false)
-              }
+              onClick={() => (held.length ? setAsking(true) : onMerge(false))}
             >
               Merge
             </button>

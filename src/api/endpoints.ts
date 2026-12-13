@@ -14,6 +14,7 @@ import type {
   LogsResponse,
   ModelCall,
   Project,
+  ProviderInfo,
   SettingsChange,
   SettingsResponse,
   Task,
@@ -58,10 +59,29 @@ export function createTask(
   title: string,
   dependsOn: string[],
   work?: Work,
+  provider?: string,
 ): Promise<{ id: string }> {
   return request<{ id: string }>('/tasks', token, {
     method: 'POST',
-    json: { title, depends_on: dependsOn, work },
+    json: { title, depends_on: dependsOn, work, provider },
+  });
+}
+
+// What cards may run with. The first is the usual one.
+export async function getProviders(token: string): Promise<ProviderInfo[]> {
+  return (await request<{ providers: ProviderInfo[] }>('/providers', token))
+    .providers;
+}
+
+// null for the usual one. Not while the card runs.
+export function chooseProvider(
+  token: string,
+  id: string,
+  provider: string | null,
+): Promise<unknown> {
+  return request(`/tasks/${encodeURIComponent(id)}/provider`, token, {
+    method: 'PUT',
+    json: { provider },
   });
 }
 

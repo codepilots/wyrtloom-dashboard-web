@@ -4,6 +4,7 @@ import * as api from '../api/endpoints';
 import { useSession, useToken } from '../auth/session-context';
 import { isAdmin } from '../auth/token';
 import { Banner } from '../components/Banner';
+import { Listens, Publishes } from '../components/PluginMessages';
 import { SettingsForm } from '../components/SettingsForm';
 import { errorMessage } from '../lib/errors';
 import { useAsyncLoad } from '../lib/useAsyncLoad';
@@ -88,6 +89,14 @@ export function Settings() {
           busy={busy}
           onSave={(settings: Values) => void save(p.id, { plugins: { [p.id]: { settings } } })}
         />
+        {p.trouble && <Banner kind="error" text={p.trouble} />}
+        <Listens
+          id={p.id}
+          listens={p.listens ?? []}
+          editable={admin}
+          busy={busy}
+          onChange={(topic, to) => void save(p.id, { plugins: { [p.id]: { listens: { [topic]: to } } } })}
+        />
         <details>
           <summary className="muted">About this plugin</summary>
           <p className="mono wrap">
@@ -96,6 +105,12 @@ export function Settings() {
           <p>
             {p.permissions.length ? `It may ${p.permissions.join('; ')}.` : 'It needs no permissions.'}
           </p>
+          {p.publishes && p.publishes.length > 0 && (
+            <>
+              <p>It publishes:</p>
+              <Publishes topics={p.publishes} />
+            </>
+          )}
           {p.locked && <p className="muted">{p.locked}</p>}
         </details>
       </section>
@@ -132,6 +147,15 @@ export function Settings() {
       ))}
       {data && <h2>Plugins</h2>}
       {data?.plugins.map(plugin)}
+      {data?.publishes && (
+        <section className="panel" aria-label="Messages">
+          <h3>Messages</h3>
+          <p>
+            What Wyrtloom itself tells plugins that listen.
+          </p>
+          <Publishes topics={data.publishes} />
+        </section>
+      )}
     </div>
   );
 }

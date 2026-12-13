@@ -7,6 +7,7 @@ import { Banner } from './Banner';
 import { ChangesReview } from './ChangesReview';
 import { ContinueForm } from './ContinueForm';
 import { ModelReplies } from './ModelReplies';
+import { ProviderSelect } from './ProviderSelect';
 import { errorMessage } from '../lib/errors';
 import {
   canCancel,
@@ -18,6 +19,7 @@ import {
 import {
   TASK_STATES,
   type Answer,
+  type ProviderInfo,
   type Task,
   type TaskState,
 } from '../api/types';
@@ -26,6 +28,7 @@ interface TaskDrawerProps {
   task: Task;
   // Every card on the board, to name the related ones.
   board: Task[];
+  providers: ProviderInfo[];
   canWrite: boolean;
   onOpen: (id: string) => void;
   onClose: () => void;
@@ -41,6 +44,7 @@ function blockedByText(b: Task['block_reason']): string {
 export function TaskDrawer({
   task,
   board,
+  providers,
   canWrite,
   onOpen,
   onClose,
@@ -112,6 +116,25 @@ export function TaskDrawer({
           <dd>{task.state}</dd>
           <dt>Actor</dt>
           <dd>{task.actor ?? '—'}</dd>
+          {(task.provider || providers.length > 1) && (
+            <>
+              <dt>Provider</dt>
+              <dd>
+                {canWrite ? (
+                  <ProviderSelect
+                    providers={providers}
+                    value={task.provider ?? null}
+                    disabled={busy || task.state === 'Running'}
+                    onChange={(id) =>
+                      void run(() => api.chooseProvider(token, task.id, id))
+                    }
+                  />
+                ) : (
+                  (task.provider ?? 'usual')
+                )}
+              </dd>
+            </>
+          )}
           <dt>Created</dt>
           <dd>{task.created_at}</dd>
           <dt>Depends on</dt>

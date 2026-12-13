@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { Check, Measured } from '../api/types';
-import { findings, needsConfirmation, numbers, placeText } from './check';
+import type { Answered, Check, Measured } from '../api/types';
+import { findings, holds, numbers, placeText, shown } from './check';
 
 const measured: Measured = {
   tools: ['pytest 9'],
@@ -55,15 +55,15 @@ const inspected = (danger: 'none' | 'possible' | 'clear') => ({
 
 describe('check', () => {
   it('asks twice for what fails, was not checked or could do harm', () => {
-    expect(needsConfirmation(undefined)).toBe(false);
-    expect(needsConfirmation(check)).toBe(false);
-    expect(needsConfirmation({ ...check, verdict: 'Failing' })).toBe(true);
-    expect(needsConfirmation({ ...check, verdict: 'NotChecked' })).toBe(true);
-    expect(needsConfirmation({ ...check, inspected: [inspected('possible')] })).toBe(true);
+    expect(holds(undefined).length > 0).toBe(false);
+    expect(holds(check).length > 0).toBe(false);
+    expect(holds({ ...check, verdict: 'Failing' }).length > 0).toBe(true);
+    expect(holds({ ...check, verdict: 'NotChecked' }).length > 0).toBe(true);
+    expect(holds({ ...check, inspected: [inspected('possible')] }).length > 0).toBe(true);
     const asked = { ...inspected('possible'), needed: 'yes' as const };
-    expect(needsConfirmation({ ...check, inspected: [asked] })).toBe(false);
-    expect(needsConfirmation({ ...check, inspected: [inspected('none')] })).toBe(false);
-    expect(needsConfirmation({ ...check, inspected: [inspected('clear')] })).toBe(true);
+    expect(holds({ ...check, inspected: [asked] }).length > 0).toBe(false);
+    expect(holds({ ...check, inspected: [inspected('none')] }).length > 0).toBe(false);
+    expect(holds({ ...check, inspected: [inspected('clear')] }).length > 0).toBe(true);
   });
 
   it('shows one fault for each line, and none that is explained', () => {
@@ -87,5 +87,31 @@ describe('check', () => {
     expect(numbers(check)).toContainEqual(['Planted faults caught', '3 of 5']);
     expect(numbers(check)).toContainEqual(['Project covered by tests', '80%']);
     expect(placeText({ path: 'a', first: 1, last: 1 })).toBe('a:1');
+  });
+});
+
+describe('plugin answers', () => {
+  const answer = (stand: Answered['stand'], required = false): Answered => ({
+    listener: stand,
+    stand,
+    reason: 'r',
+    advice: '',
+    required,
+  });
+
+  it('hold work if one objects, or is missing and needed', () => {
+    expect(holds(null, [answer('pass'), answer('concern'), answer('missing')])).toEqual([]);
+    expect(holds(null, [answer('object'), answer('missing', true)])).toEqual([
+      'object objects.',
+      'missing gave no answer, and it is needed.',
+    ]);
+    expect(holds({ ...check, verdict: 'NotChecked', optional: true })).toEqual([]);
+    expect(holds({ ...check, verdict: 'Failing', optional: true })).toHaveLength(1);
+  });
+
+  it('are shown with the gravest first, without those that have nothing to say', () => {
+    const all = [answer('pass'), answer('notmine'), answer('concern'), answer('object')];
+    expect(shown(all).map(([, label]) => label)).toEqual(['Objects', 'Concern', 'Fine']);
+    expect(shown(undefined)).toEqual([]);
   });
 });

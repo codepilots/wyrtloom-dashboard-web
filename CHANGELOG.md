@@ -5,6 +5,12 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- A card's provider can be chosen on the board and in its details.
+- What plugins say about finished work is shown before merging.
+- Settings show what each plugin publishes and listens for, what it may do, and plugins that fail.
+
 ### Changed
 
 - "Run task" now queues the task for the core's worker instead of waiting for the

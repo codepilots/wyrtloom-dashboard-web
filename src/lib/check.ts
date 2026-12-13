@@ -1,4 +1,4 @@
-import type { Check, Inspected, Place } from '../api/types';
+import type { Answered, Check, Inspected, Place } from '../api/types';
 
 // What to call each verdict, and how it looks. "Not checked" never looks like a pass.
 export const VERDICTS: Record<Check['verdict'], { label: string; kind: string }> = {
@@ -13,13 +13,41 @@ export function isAlarming(i: Inspected): boolean {
   return i.danger === 'clear' || (i.danger === 'possible' && i.needed === 'no');
 }
 
-// Whether merging needs a second click. The server decides the same for itself.
-export function needsConfirmation(check: Check | null | undefined): boolean {
-  if (!check) return false;
-  return (
-    check.verdict === 'Failing' ||
-    check.verdict === 'NotChecked' ||
-    check.inspected.some(isAlarming)
+// What a person has to accept knowingly before merging, in words. The server decides the
+// same for itself.
+export function holds(
+  check: Check | null | undefined,
+  answers: Answered[] = [],
+): string[] {
+  const found: string[] = [];
+  if (check?.inspected.some(isAlarming)) {
+    found.push('This may hold harmful code: see above.');
+  } else if (
+    check?.verdict === 'Failing' ||
+    (check?.verdict === 'NotChecked' && !check.optional)
+  ) {
+    found.push(`The check says: ${VERDICTS[check.verdict].label}.`);
+  }
+  for (const a of answers) {
+    if (a.stand === 'object') found.push(`${a.listener} objects.`);
+    if (a.stand === 'missing' && a.required)
+      found.push(`${a.listener} gave no answer, and it is needed.`);
+  }
+  return found;
+}
+
+// The answers worth reading, the gravest first, and what to call each.
+export function shown(answers: Answered[] = []): [Answered, string, string][] {
+  const kinds: [Answered['stand'], string, string][] = [
+    ['object', 'Objects', 'bad'],
+    ['missing', 'No answer', 'bad'],
+    ['concern', 'Concern', 'weak'],
+    ['pass', 'Fine', 'good'],
+  ];
+  return kinds.flatMap(([stand, label, kind]) =>
+    answers
+      .filter((a) => a.stand === stand)
+      .map((a): [Answered, string, string] => [a, label, kind]),
   );
 }
 

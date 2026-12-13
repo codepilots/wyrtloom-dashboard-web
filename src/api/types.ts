@@ -66,6 +66,18 @@ export interface Task {
   stopping?: boolean;
   // Whether its last conversation is kept and it could go on with it now.
   can_continue?: boolean;
+  // Which of the providers on offer runs it; null for the usual one. Absent from an
+  // older server.
+  provider?: string | null;
+}
+
+// GET /api/providers. The first is the usual one, which has no id.
+export interface ProviderInfo {
+  id: string | null;
+  name: string;
+  model: string;
+  // Whether it is an agent that can run commands on the server.
+  runs_commands: boolean;
 }
 
 // GET /api/workspace: the projects, for Admins.
@@ -104,7 +116,22 @@ export interface Question {
   // The split to approve; null for an ordinary question.
   plan?: Plan | null;
   // The finished work to look over and merge; null for an ordinary question.
-  changes?: { commit: string; result: string; check?: Check | null } | null;
+  changes?: {
+    commit: string;
+    result: string;
+    check?: Check | null;
+    // What plugins said about it. Absent if none was asked.
+    answers?: Answered[];
+  } | null;
+}
+
+// The texts may quote a project or a model.
+export interface Answered {
+  listener: string;
+  stand: 'pass' | 'concern' | 'object' | 'notmine' | 'missing';
+  reason: string;
+  advice: string;
+  required: boolean;
 }
 
 // What a check of an agent's work found. The texts may be a model's or a test's own
@@ -113,6 +140,8 @@ export interface Check {
   commit: string;
   base: string;
   verdict: 'Good' | 'Weak' | 'Failing' | 'NotChecked';
+  // Whether it may be merged without a second yes if it could not be checked.
+  optional?: boolean;
   reasons: string[];
   measured: Measured | null; // Null if nothing could be measured.
   unmeasured: string[];
@@ -255,11 +284,41 @@ export interface SettingsGroup {
   values: Values;
 }
 
+// A message that the core or a plugin publishes.
+export interface TopicInfo {
+  topic: string;
+  version: string;
+  about: string;
+  carries: string[];
+  // How long it waits for answers. null if it only announces.
+  waits_minutes: number | null;
+  // Whether silence holds the work, even from a listener that is not required.
+  silence_holds: boolean;
+}
+
+export type Listening = 'off' | 'on' | 'required';
+
+export interface ListenInfo {
+  topic: string;
+  version: string;
+  about: string;
+  // Whether it can hold work back.
+  answers: boolean;
+  state: Listening;
+  // Why it will hear nothing, even if it is on.
+  problem: string | null;
+}
+
 export interface PluginSettings extends SettingsGroup {
   contract: string;
   version: string;
   enabled: boolean;
   permissions: string[];
+  // What goes wrong with it on the running server.
+  trouble?: string | null;
+  // Missing from a server that is older than this page.
+  publishes?: TopicInfo[];
+  listens?: ListenInfo[];
   // Why it cannot be turned on or off here.
   locked: string | null;
 }
@@ -268,13 +327,15 @@ export interface PluginSettings extends SettingsGroup {
 export interface SettingsResponse {
   sections: SettingsGroup[];
   plugins: PluginSettings[];
+  // What the core itself publishes. Missing from an older server.
+  publishes?: TopicInfo[];
   restart_needed: boolean;
 }
 
 // PATCH /api/settings. `agreed` repeats the questions that were answered with yes.
 export interface SettingsChange {
   sections?: Record<string, Values>;
-  plugins?: Record<string, { enabled?: boolean; settings?: Values }>;
+  plugins?: Record<string, { enabled?: boolean; settings?: Values; listens?: Record<string, Listening> }>;
   agreed?: string[];
 }
 

@@ -402,6 +402,9 @@ a {
 .check-line, .setting-head { display: flex; align-items: center; gap: 0.6rem; }
 .setting-head button { margin-left: auto; }
 .settings-view details { margin-top: 0.8rem; }
+.messages { display: flex; flex-direction: column; gap: 0.6rem; }
+.messages h4 { margin: 0.8rem 0 0; }
+ul.messages { margin: 0; padding-left: 1.2rem; }
 .tag { border: 1px solid var(--border); border-radius: 999px; padding: 0 0.6rem; font-size: 0.8rem; }
 .tag.on { font-weight: 600; }
 .ask { border: 1px solid var(--border); border-left-width: 4px; border-radius: 6px; padding: 0.2rem 0.9rem 0.8rem; margin: 0.8rem 0; }
