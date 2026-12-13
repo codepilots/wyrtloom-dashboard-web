@@ -95,6 +95,7 @@ export interface SkillInfo {
   on: boolean;
   projects: string[]; // Empty: all.
   unseen?: boolean; // In use without a person's yes so far. Absent on older servers.
+  origin?: SkillOrigin; // Absent if it is not from the web.
 }
 
 export type Verdict = 'fine' | 'unsure' | 'harmful';
@@ -110,6 +111,30 @@ export interface SkillReview {
     deeds: { what: string; verdict: Verdict; path: string; quote: string }[];
     needs: string[];
   };
+}
+
+// Where on the web a skill is from.
+export interface SkillOrigin {
+  source: string;
+  id: string;
+  version: string;
+  address: string;
+}
+
+// GET /api/skill-sources. Where skills can be looked for on the web.
+export interface SkillSource {
+  name: string;
+  title: string;
+}
+
+// A skill on the web. All texts in it are a stranger's.
+export interface OnlineSkill {
+  id: string;
+  name: string;
+  description: string;
+  by: string;
+  address: string; // Starts with https://, or is empty.
+  about: string;
 }
 
 // GET /api/skill-checks. What checks skills, and how it did in its test.
@@ -262,6 +287,8 @@ export interface Question {
   asked_at: string;
   // The split to approve; null for an ordinary question.
   plan?: Plan | null;
+  // The skill it asks for. Its words, too. Absent for an ordinary question.
+  wish?: { does: string; why: string; search: string } | null;
   // The finished work to look over and merge; null for an ordinary question.
   changes?: {
     commit: string;

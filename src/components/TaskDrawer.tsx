@@ -9,6 +9,7 @@ import { ContinueForm } from './ContinueForm';
 import { ModelReplies } from './ModelReplies';
 import { ProviderSelect } from './ProviderSelect';
 import { SkillSelect } from './SkillSelect';
+import { WishForm } from './WishForm';
 import { errorMessage } from '../lib/errors';
 import {
   canCancel,
@@ -289,6 +290,22 @@ export function TaskDrawer({
         {canWrite ? (
           <div className="actions">
             {!task.question?.changes && <Banner kind="error" text={error} />}
+
+            {task.question?.wish && (
+              <WishForm
+                key={`wish-${task.question.id}`}
+                wish={task.question.wish}
+                project={task.work?.project ?? null}
+                busy={busy}
+                onUse={(name) => {
+                  const questionId = task.question!.id;
+                  void run(async () => {
+                    await api.chooseSkills(token, task.id, [name]);
+                    await api.answerTask(token, task.id, questionId, { action: 'retry' });
+                  });
+                }}
+              />
+            )}
 
             {task.question && !task.question.changes && (
               <AnswerForm

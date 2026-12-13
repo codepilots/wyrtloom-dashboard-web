@@ -7,6 +7,8 @@ adheres to [Semantic Versioning](https://semver.org/).
 
 ### Added
 
+- *Look on the web* on the Skills page: search for skills and take them in. A skill shows where it came from.
+- A card whose agent asks for a skill lets you find one, accept it and go on with it.
 - The Skills page shows what a check found in a version, marks what is in use without your yes, and runs the test of the check.
 - The cards of a skill say whether it was picked by a plugin, chosen by a person or found by the agent.
 - A skill shows how cards went with it. A card can be set to run without skills; left open, its agent may look for one.

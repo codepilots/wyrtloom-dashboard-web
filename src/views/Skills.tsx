@@ -7,6 +7,7 @@ import { isAdmin } from '../auth/token';
 import { Banner } from '../components/Banner';
 import { SkillChecks } from '../components/SkillChecks';
 import { SkillDetail } from '../components/SkillDetail';
+import { SkillSearch } from '../components/SkillSearch';
 import { errorMessage } from '../lib/errors';
 import { fitText, stateText } from '../lib/skills';
 import { useAsyncLoad } from '../lib/useAsyncLoad';
@@ -38,6 +39,7 @@ export function Skills() {
   const [find, setFind] = useState('');
   const [found, setFound] = useState<FoundSkill[] | null>(null);
   const [text, setText] = useState<string | null>(null);
+  const [online, setOnline] = useState(false);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState('');
 
@@ -78,6 +80,9 @@ export function Skills() {
           <button type="button" disabled={busy} onClick={() => void look()}>
             Look in my folders
           </button>
+          <button type="button" onClick={() => setOnline(!online)}>
+            {online ? 'Close the search' : 'Look on the web'}
+          </button>
           <button type="button" onClick={() => setText(text === null ? START : null)}>
             {text === null ? 'Write one' : 'Close'}
           </button>
@@ -90,6 +95,20 @@ export function Skills() {
           admin={admin}
           onChanged={() => void lookAgain()}
         />
+      )}
+
+      {online && data?.on && admin && (
+        <section className="panel">
+          <h3>On the web</h3>
+          <SkillSearch
+            held={data.skills}
+            onTaken={(name) => {
+              setOpen(name);
+              void reload();
+              void lookAgain();
+            }}
+          />
+        </section>
       )}
 
       {text !== null && (

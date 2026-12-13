@@ -87,6 +87,11 @@ export function toggled(chosen: string[] | null, name: string): string[] | null 
   return next.length ? next : null;
 }
 
+// What a skill on the web is called here, if it was taken in before.
+export function heldAs(skills: SkillInfo[], source: string, id: string): string | null {
+  return skills.find((s) => s.origin?.source === source && s.origin.id === id)?.name ?? null;
+}
+
 // Agents with skills of their own get none of ours.
 export function hasOwnSkills(providers: ProviderInfo[], id: string | null): boolean {
   return providers.find((p) => p.id === id)?.own_skills ?? false;

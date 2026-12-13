@@ -21,7 +21,9 @@ import type {
   ProviderInfo,
   SettingsChange,
   SettingsResponse,
+  OnlineSkill,
   SkillChecks,
+  SkillSource,
   SkillDetailResponse,
   SkillRunsResponse,
   SkillsResponse,
@@ -124,6 +126,22 @@ export async function findSkills(token: string): Promise<FoundSkill[]> {
 
 export function takeInSkill(token: string, path: string): Promise<UsedSkill> {
   return request<UsedSkill>('/skill-folders/take-in', token, { method: 'POST', json: { path } });
+}
+
+// An older server has none, and Viewers may not see them.
+export async function getSkillSources(token: string): Promise<SkillSource[]> {
+  return (await request<{ sources: SkillSource[] }>('/skill-sources', token)).sources;
+}
+
+const sourcePath = (source: string, rest: string) => `/skill-sources/${encodeURIComponent(source)}/${rest}`;
+
+// The text may be sent to the source.
+export async function searchSkills(token: string, source: string, text: string): Promise<OnlineSkill[]> {
+  return (await request<{ found: OnlineSkill[] }>(sourcePath(source, 'search'), token, { method: 'POST', json: { text } })).found;
+}
+
+export function downloadSkill(token: string, source: string, id: string): Promise<UsedSkill> {
+  return request<UsedSkill>(sourcePath(source, 'take-in'), token, { method: 'POST', json: { id } });
 }
 
 export function writeSkill(token: string, text: string): Promise<UsedSkill> {

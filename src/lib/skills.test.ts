@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { SkillChecks, SkillInfo, SkillVersion } from '../api/types';
-import { changedLines, choiceText, choosable, countsText, endingText, fitText, hasOwnSkills, needsSecondYes, needText, refusedByCheck, stateText, testText, toggled, yesText } from './skills';
+import { changedLines, choiceText, choosable, countsText, endingText, fitText, hasOwnSkills, heldAs, needsSecondYes, needText, refusedByCheck, stateText, testText, toggled, yesText } from './skills';
 
 const skill = (more: Partial<SkillInfo>): SkillInfo => ({
   name: 'a',
@@ -15,6 +15,14 @@ const skill = (more: Partial<SkillInfo>): SkillInfo => ({
 });
 
 describe('skills', () => {
+  it('knows what was taken in from the web before', () => {
+    const origin = { source: 'hub', id: 'ann/notes', version: '1', address: 'https://hub.example/ann/notes' };
+    const held = [skill({ name: 'notes', origin }), skill({ name: 'mine' })];
+    expect(heldAs(held, 'hub', 'ann/notes')).toBe('notes');
+    expect(heldAs(held, 'hub', 'bob/notes')).toBeNull();
+    expect(heldAs(held, 'other', 'ann/notes')).toBeNull();
+  });
+
   it('offers only what a card may be given', () => {
     const all = [
       skill({ name: 'all' }),

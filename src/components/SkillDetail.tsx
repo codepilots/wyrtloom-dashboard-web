@@ -268,14 +268,16 @@ function Version({
 
       {version.signs.length > 0 && (
         <div className="banner banner-error">
-          <strong>Look at these lines first:</strong>
+          <strong>Look at this first:</strong>
           <ul>
             {version.signs.map((s, i) => (
               <li key={i}>
-                <button type="button" className="link" onClick={() => setPath(s.path)}>
-                  {s.path}
-                  {s.line > 0 && `:${s.line}`}
-                </button>{' '}
+                {s.path && (
+                  <button type="button" className="link" onClick={() => setPath(s.path)}>
+                    {s.path}
+                    {s.line > 0 && `:${s.line}`}
+                  </button>
+                )}{' '}
                 {s.what}
               </li>
             ))}
